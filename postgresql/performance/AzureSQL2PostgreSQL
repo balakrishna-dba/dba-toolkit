@@ -1,0 +1,57 @@
+Azure SQL to Azure Database for PostgreSQL Flexible Server: Migration Approach
+
+Phase 1: Discovery and planning
+
+1. Review the source Azure SQL Database (schema, objects, data volume, dependencies)
+2. Run an assessment (compatibility, features that don't exist in PostgreSQL)
+3. Review non-functional requirements (performance, availability, security, backup/retention, compliance)
+
+Phase 2: Conversion
+4. Convert the schema and stored procedures (T-SQL to PL/pgSQL, data types, identity columns, functions)
+5. Create the target Azure Database for PostgreSQL Flexible Server
+
+Phase 3: Proof of concept (POC)
+6. Load the converted schema and stored procedures into the POC
+7. Copy data from Azure SQL Database to PostgreSQL Flexible Server
+8. Validate the data (row counts, checksums, sample comparisons)
+9. Run stored procedure performance tests (SQL Server vs PostgreSQL)
+10. Test the application end to end against the POC
+11. Prepare a separate plan for delta changes from recent releases
+12. Coordinate with the team on open issues and fix them
+
+Phase 4: Environment rollout (Dev, QA, Preprod)
+
+For each environment, repeat the same steps:
+
+Create the new PostgreSQL database and load the schema and stored procedures
+Load the data from the matching SQL environment
+Validate the data
+Test the application
+
+Environment-specific notes:
+
+Dev: application testing and bug fixing
+QA: the QA team completes all functional, regression, and load tests
+Preprod: a full dress rehearsal, including timing the migration
+
+Phase 5: Sign-off
+
+Fix all open issues
+Get final approval (Go/No-Go)
+Production migration approach
+
+You left this blank. A typical structure is:
+
+Freeze the schema and finalize the cutover plan and timeline
+Take a final backup of the source database
+Create the production PostgreSQL server and apply the schema and stored procedures
+Load the data (initial load, then delta/incremental sync if you need minimal downtime)
+Validate the data (counts, checksums)
+Run smoke tests on the application
+Cut over (switch connection strings, stop writes to the old database)
+Monitor after go-live (performance, errors, connections)
+Keep a rollback plan and a retention period for the old SQL database
+Suggestions
+Add a rollback plan. Reviewers on GitHub will look for it.
+Mention security (access control, networking, credentials in Key Vault) in the NFR review.
+Add monitoring and alerting setup before go-live.
