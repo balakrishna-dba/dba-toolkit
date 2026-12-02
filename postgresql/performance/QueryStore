@@ -1,0 +1,63 @@
+# Enable Query Store and Query Performance Insight in Azure Database for PostgreSQL Flexible Server
+
+## 1. Enable Query Store
+
+1. In the Azure portal, open your flexible server and go to **Settings → Server parameters**.
+2. Search for `pg_qs.query_capture_mode` and set it to:
+   - `top` – captures top-level statements only (recommended starting point), or
+   - `all` – captures all statements, including nested ones (higher overhead).
+3. Click **Save**.
+
+> The default value is `none`, which means Query Store is disabled.
+
+## 2. Enable Query Store Wait Sampling
+
+1. In **Server parameters**, search for `pgms_wait_sampling.query_capture_mode`.
+2. Set it to `all`.
+3. Click **Save**.
+
+## 3. Query Store configuration options (defaults)
+
+| Parameter | Default | Description |
+|---|---|---|
+| `pg_qs.interval_length_minutes` | 15 | Aggregation window for runtime statistics |
+| `pg_qs.max_captured_queries` | 500 | Max number of queries tracked per window |
+| `pg_qs.max_plan_size` | 7500 | Max plan size (bytes) |
+| `pg_qs.max_query_text_length` | 6000 | Max query text length stored |
+| `pg_qs.parameters_capture_mode` | `capture_parameterless_only` | Whether query parameters are captured |
+| `pg_qs.query_capture_mode` | `none` | `none` / `top` / `all` |
+| `pg_qs.retention_period_in_days` | 7 | How long Query Store data is retained |
+| `pg_qs.store_query_plans` | `off` | Whether query plans are stored |
+| `pg_qs.track_utility` | `on` | Track utility commands (e.g. COPY, CREATE TABLE) |
+
+## 4. Tracking settings
+
+1. In **Server parameters**, set `track_io_timing` to `ON`.
+2. Click **Save**.
+
+> This records block read/write times, which are useful for I/O analysis. It adds a small overhead.
+
+## 5. Diagnostic settings (send Query Store data to Log Analytics)
+
+1. Go to **Monitoring → Diagnostic settings → Add diagnostic setting**.
+2. Under **Logs**, select these categories:
+   - PostgreSQL Sessions data
+   - PostgreSQL Query Store Runtime
+   - PostgreSQL Query Store Wait Statistics
+3. Choose a destination (for example, a **Log Analytics workspace**) and click **Save**.
+
+## 6. Verify and view in Query Performance Insight
+
+1. Go to **Intelligent Performance → Query Performance Insight** in the portal.
+2. Allow some time for data to populate. Query Store aggregates in 15-minute windows.
+3. Optionally, verify from SQL. Query Store data lives in the `azure_sys` database:
+
+```sql- PgAdmin
+-- connect to the azure_sys database
+SELECT * FROM query_store.qs_view LIMIT 10;
+SELECT * FROM query_store.pgms_wait_sampling_view LIMIT 10;
+```
+
+## Notes
+- `pg_qs.query_capture_mode = all` and wait sampling add overhead, so monitor CPU on busy servers.
+- Query Store data is retained for `pg_qs.retention_period_in_days` (default 7).
