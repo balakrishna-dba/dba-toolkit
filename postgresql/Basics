@@ -1,1 +1,12 @@
 
+Create User: 
+create app_user password '123456';
+
+show password_encription;
+
+++++++ ---- Grant access to the user ---- ++++++
+
+grant select on schema.table to user;
+grant create on schema.table to user;
+grant select on all tables in schema public to user;
+
