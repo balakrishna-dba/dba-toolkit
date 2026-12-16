@@ -1,6 +1,83 @@
 PostgreSQL
 
-Switch user to 
+Commands to know :
+
+hostnamectl
+cat /etc/redhat-release
+uname -r
+lscpu
+free -h
+df -h
+lsblk
+ip addr
+
+Install PostgreSQl:
+1. sudo dnf check-update
+2. 
+[bala@postgre001 ~]$ sudo dnf module list postgresql
+Updating Subscription Management repositories.
+
+Red Hat Enterprise Linux 9 for x86_64 - AppStream (RPMs)
+Name               Stream         Profiles                  Summary
+postgresql         15 [x]         client, server [d]        PostgreSQL server and client module
+postgresql         16 [x]         client, server [d]        PostgreSQL server and client module
+postgresql         18 [x]         client, server [d]        PostgreSQL server and client module
+
+Install Postgre:
+sudo dnf module install postgresql:16/server -y
+
+[bala@postgre001 ~]$ psql --version
+psql (PostgreSQL) 16.16
+
+[bala@postgre001 ~]$ sudo systemctl stop postgresql
+[bala@postgre001 ~]$ sudo systemctl start/status postgresql
+
+Initialize the database cluster:
+
+[root@postgre001 ~]# mkdir app
+[root@postgre001 ~]# mkdir -p /app/pg1
+[root@postgre001 ~]# sudo chown postgres:postgres /app/pg1
+sudo chmod 700 /app/pg1
+[root@postgre001 ~]# sudo -iu postgres
+initdb -D /app/pg1
+
+
+[postgres@postgre001 ~]$ psql
+psql (16.16)
+Type "help" for help.
+
+postgres=# create database wd;
+CREATE DATABASE
+
+postgres=# \l
+                                                       List of databases
+   Name    |  Owner   | Encoding | Locale Provider |   Collate   |    Ctype    | ICU Locale | ICU Rule
+s |   Access privileges
+-----------+----------+----------+-----------------+-------------+-------------+------------+---------
+--+-----------------------
+ postgres  | postgres | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |
+  |
+ template0 | postgres | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |
+  | =c/postgres          +
+           |          |          |                 |             |             |            |
+  | postgres=CTc/postgres
+ template1 | postgres | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |
+  | =c/postgres          +
+           |          |          |                 |             |             |            |
+  | postgres=CTc/postgres
+ wd        | postgres | UTF8     | libc            | en_US.UTF-8 | en_US.UTF-8 |            |
+  |
+(4 rows)
+
+postgres=# \c wd
+You are now connected to database "wd" as user "postgres".
+wd=#
+
+
+
+
+
+Switch user 
 
 su-postgre
 
