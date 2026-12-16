@@ -1,0 +1,6 @@
+1. Postgre Installation
+2. Create Database, tables and Schemas
+3. Access
+4. Backups (physical backups vs Logical)
+5. Performace Tuning (indexes, Analyze, Vacuum, Auto Vacuum, Vacuum Full)
+6. Replication (Streaming Replication and 
