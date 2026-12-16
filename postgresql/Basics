@@ -1,4 +1,9 @@
+Switch user to 
 
+su-postgre
+
+psql -p 5432 -U postgres -d database1
+p
 Create User: 
 create app_user password '123456';
 
@@ -10,3 +15,95 @@ grant select on schema.table to user;
 grant create on schema.table to user;
 grant select on all tables in schema public to user;
 
+Tablespace:
+
+1. create table space
+2. Go to the tablespace directory -  ls -ltr
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+
+
+2. move existing database to new tablespace
+3. create new database, table or index into the new tablespace
+
+Move Table space:
+
+1. Check the Stop the instance
+pg_ctcl -d data/ stop
+2. Connect as a root
+3. crate new diectory or use existing directory- grant access 
+4. connect to postgre su -postgre
+5. mv /ssd-drive/base / /wd_sd_drive/
+6. 
+
+
+
+Database1=# select oid, spcname from pg_tablespace;
+ oid  |  spcname
+------+------------
+ 1663 | pg_default
+ 1664 | pg_global
+(2 rows)
+
+Database1=# create database salesdb;
+CREATE DATABASE
+
+Database1=# \c salesdb
+You are now connected to database "salesdb" as user "postgres".
+
+
+
+create tablespace tblspc1 location'/ssd/base2';
+
+
+Move existing table to to the new tablespace:
+
+
+Replication:
+Only replication - No HADR
+For more features - PGD? Enterprised 
+
+
+1. Streaming replication
+- Primary and standby(readable standby or hot standby) or warm standby
+- multiple standby possibe
+- sync and async is possible
+- Should have same version on 
+
+
+
+2. Logical Replication
+- Table or schema level
+- good for pg upgrade
+
+3. Cascase Replication
+- read data fromt he standby
+
+Major version upgrade: 17.12 is the stable version.
+
+1. pgdumpall- 
+- put instance transactions read only
+- check the existing paramters like wal buffer , 
+- take dump all 
+restore int o new server and then update 
+
+2. pg_upgrade ( same server)
+downtime
+pg_upgrade -d instancename-16 -d instance -17 
+
+
+Performace Tuning:
+
+Analyze: like an Update Statistcs
+show auto_vacuum;
+show autobacum_analize_threshold;
+
+Vacuum:
+Autovacuum= analyze+vacuum
+autovacuum-naptime =60s
+
+
+
+
+restore
