@@ -41,6 +41,7 @@ sudo chmod 700 /app/pg1
 [root@postgre001 ~]# sudo -iu postgres
 initdb -D /app/pg1
 
+Connect to POstgreSQL:
 
 [postgres@postgre001 ~]$ psql
 psql (16.16)
