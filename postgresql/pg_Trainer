@@ -1,0 +1,4382 @@
+===========HANDS-ON TRAINING ON POSTGRESQL ADMINISTRATION
+
+====DAY ONE
+
+=====POSTGRESQL INSTALLATION METHODS
+
+1. DNF/ YUM INSTALLER
+
+	a. Need Internet connection
+	b. By default installation path : /usr/pgsql-17/bin
+	c. During Installation : OS User : postgres (will be created)
+
+2. Source Code Installer
+
+	a. No need of Internet Connection
+	b. Can be installed in different path : /db01/pgsql-17/bin
+	c. Pre-requisites :-
+
+→ Perl/ gcc/ g++/ make/ bison/ flex (requires Internet)
+
+=============INSTALLATION WITH YUM/DNF METHOD → start from here
+
+============DOWNLOAD THE REPO FROM BELOW LINK 
+
+sudo su -
+
+[root@localhost ~]# sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+
+
+===========INSTALL THE BINARY OF POSTGRESQL 
+
+[root@localhost ~]# sudo dnf install -y postgresql17-server
+
+
+=====================CREATING THE HOME DIRECTORY
+
+Create the custom directory under root path (/app01/postgres)
+
+[root@localhost ~]# mkdir /app01/postgres -p
+
+Edit the Linux Kernal File and add /app01/postgres under /etc/passwd file for "postgres" User
+
+[root@localhost ~]# usermod postgres -d /app01/postgres
+
+
+
+=========SETTING THE ENVIRONMENTAL VARIABLES
+
+[root@localhost ~]# pwd
+/root
+[root@localhost ~]# cp .bash_profile /app01/postgres/
+
+=========ADD THE POSTGRESQL BINARY PATH UNDER PROFILE FILE 
+
+[root@localhost ~]# vi /app01/postgres/.bash_profile
+
+# .bash_profile
+
+# Get the aliases and functions
+if [ -f ~/.bashrc ]; then
+        . ~/.bashrc
+fi
+export PATH=/usr/pgsql-17/bin:$PATH  (NOTE : ADD THIS LINE)
+# User specific environment and startup programs
+
+:wq
+
+==CHOWN THE HOME PATH DIRECTORY AND POSTGRESQL BINARY LOCATION
+
+[root@localhost ~]# chown postgres:postgres /app01/ -R (NOTE : FOR HOME PATH OF POSTGRES)
+[root@localhost ~]#
+[root@localhost ~]# chown postgres:postgres /usr/pgsql-17/ -R (NOTE : INSTALLATION PATH)
+[root@localhost ~]#
+
+===========SWITCH THE OS POSTGRES USER 
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pwd  → present working directory
+/app01/postgres 
+
+====CHECK THE POSTGRESQL VERSION AND INITDB VERSION 
+
+[postgres@localhost ~]$ psql -V 
+psql (PostgreSQL) 17.12
+[postgres@localhost ~]$
+[postgres@localhost ~]$ initdb -V
+initdb (PostgreSQL) 17.12 
+[postgres@localhost ~]$
+
+
+
+
+
+==========CREATING INSTANCE
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$ initdb -D data
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$ ls
+data
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D data/ start
+
+[postgres@localhost ~]$ pg_ctl -D data/ status
+pg_ctl: server is running (PID: 4805)
+/usr/pgsql-17/bin/postgres "-D" "data"
+[postgres@localhost ~]$
+[postgres@localhost ~]$ netstat -pant | grep postgres
+(Not all processes could be identified, non-owned process info
+ will not be shown, you would have to be root to see it all.)
+tcp        0      0 127.0.0.1:5432          0.0.0.0:*               LISTEN      4805/postgres
+tcp6       0      0 ::1:5432                :::*                    LISTEN      4805/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 -U postgres -d postgres
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# select version();
+                                                  version
+------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.12 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14), 64-bit
+(1 row)
+
+postgres=#
+postgres=# select datname as databases from pg_database ;
+ databases
+-----------
+ postgres
+ template1
+ template0
+(3 rows)
+
+postgres=#
+postgres=#
+postgres=# select datname as databases from pg_database where datistemplate=true;
+ databases
+-----------
+ template1
+ template0
+(2 rows)
+
+postgres=#
+
+
+
+========PHYSICAL FILESYSTEM
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# select current_database();
+ current_database
+------------------
+ postgres
+(1 row)
+
+postgres=# select current_user;
+ current_user
+--------------
+ postgres
+(1 row)
+
+postgres=# select oid as directory, datname as database_name from pg_database ;
+ directory | database_name
+-----------+---------------
+         5 | postgres
+         1 | template1
+         4 | template0
+(3 rows)
+
+postgres=# \q
+[postgres@localhost ~]$ cd /app01/postgres/data/base/
+[postgres@localhost base]$
+[postgres@localhost base]$ ls
+1  4  5
+[postgres@localhost base]$ createdb -p 5432 -U postgres wdpg_db
+[postgres@localhost base]$
+[postgres@localhost base]$ pwd
+/app01/postgres/data/base
+[postgres@localhost base]$
+[postgres@localhost base]$ ls
+1  16389  4  5
+[postgres@localhost base]$ psql -p 5432 -U postgres -d wdpg_db
+psql (17.12)
+Type "help" for help.
+
+wdpg_db=# select oid as directory, datname as database_name from pg_database ;
+ directory | database_name
+-----------+---------------
+         5 | postgres
+     16389 | wdpg_db
+         1 | template1
+         4 | template0
+(4 rows)
+
+wdpg_db=#
+
+====TEST CASE
+
+Implement below lab in 5433 instance 
+Create new database “edbstore” using “creatdb” utility from shell prompt
+Connect to edbstore database as postgres user using “psql”
+Find the directory and database for all existing databases
+Locate the physical path of these database directories from OS prompt
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+======filesystem : tables / index
+
+[postgres@localhost base]$ psql -p 5432 -U postgres -d wdpg_db
+psql (17.12)
+Type "help" for help.
+
+wdpg_db=# select oid as directory, datname as database_name from pg_database ;
+ directory | database_name
+-----------+---------------
+         5 | postgres
+     16389 | wdpg_db
+         1 | template1
+         4 | template0
+(4 rows)
+
+wdpg_db=#
+wdpg_db=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+wdpg_db=# \dt
+Did not find any relations.
+wdpg_db=#
+wdpg_db=# create table sales_2025(id int);
+CREATE TABLE
+wdpg_db=#
+wdpg_db=# create table sales_2026(id int);
+CREATE TABLE
+wdpg_db=#
+wdpg_db=# \dt
+           List of relations
+ Schema |    Name    | Type  |  Owner
+--------+------------+-------+----------
+ public | sales_2025 | table | postgres
+ public | sales_2026 | table | postgres
+(2 rows)
+
+wdpg_db=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+
+
+wdpg_db=# select relfilenode as datafile,relname as table_name from pg_class where relname like 'sales%';
+ datafile | table_name
+----------+------------
+    16390 | sales_2025
+    16393 | sales_2026
+(2 rows)
+
+wdpg_db=# select oid as directory, datname as database_name from pg_database ;
+ directory | database_name
+-----------+---------------
+         5 | postgres
+     16389 | wdpg_db
+         1 | template1
+         4 | template0
+(4 rows)
+
+wdpg_db=# \q
+[postgres@localhost base]$
+[postgres@localhost base]$ cd /app01/postgres/data/16389
+-bash: cd: /app01/postgres/data/16389: No such file or directory
+[postgres@localhost base]$
+[postgres@localhost base]$ ls 1639*
+ls: cannot access '1639*': No such file or directory
+[postgres@localhost base]$
+[postgres@localhost base]$
+[postgres@localhost base]$
+[postgres@localhost base]$ cd 16389
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$ ls 1639*
+16390  16393
+[postgres@localhost 16389]$ du -sh 16390
+0       16390
+
+[postgres@localhost 16389]$ psql -p 5432 -U postgres -d wdpg_db -c "insert into sales_2025 values(1);"
+INSERT 0 1
+[postgres@localhost 16389]$ pwd
+/app01/postgres/data/base/16389
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$ du -sh 16390
+8.0K    16390
+[postgres@localhost 16389]$ psql -p 5432 -U postgres -d wdpg_db -c "insert into sales_2025 values(generate_series(2,200));"
+INSERT 0 199
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$ du -sh 16390
+8.0K    16390
+[postgres@localhost 16389]$ psql -p 5432 -U postgres -d wdpg_db -c "insert into sales_2025 values(generate_series(201,1000));"
+INSERT 0 800
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$ du -sh 16390
+40K     16390
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$
+[postgres@localhost 16389]$ psql -p 5432 -U postgres -d wdpg_db
+psql (17.12)
+Type "help" for help.
+
+wdpg_db=# select relpages as no_of_page,reltuples as rows from pg_class where relname='sales_2025';
+ no_of_page | rows
+------------+------
+          5 | 1000
+(1 row)
+
+=======CONNECT TO 5433 INSTANCE
+
+Create two tables “t1 and t2” in database edbstore database
+Find the datafile for above two tables
+Add 500 records in “t1” table
+Add 10 records in t2 table
+Find the physical file of above tables
+Find the size of above tables
+Using pg_class get reltuples and relpages 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+========SCHEMA AND USER MANAGEMENT
+
+
+
+[postgres@localhost ~]$ initdb -D hrms -c "port=5001" -U "edbuser" -A scram-sha-256 -W
+
+
+Enter new superuser password: 123456
+Enter it again: 123456
+
+[postgres@localhost ~]$ pg_ctl -D hrms/ start
+
+[postgres@localhost ~]$ psql -p 5001 -d postgres -U edbuser
+Password for user edbuser:
+psql (17.12)
+Type "help" for help.
+
+postgres=# \du
+                             List of roles
+ Role name |                         Attributes
+-----------+------------------------------------------------------------
+ edbuser   | Superuser, Create role, Create DB, Replication, Bypass RLS
+
+
+
+
+
+
+
+
+
+
+==========PUBLIC SCHEMA AND USER MANAGEMENT
+
+===IMPLEMENT BELOW LAB IN 5432
+
+
+postgres=# create user application_user password '123456';
+CREATE ROLE
+postgres=#
+postgres=# show password_encryption ;
+ password_encryption
+---------------------
+ scram-sha-256
+(1 row)
+
+postgres=# select usename,passwd from pg_shadow ;
+     usename      |                                                                passwd
+
+------------------+------------------------------------------------------------------------------------------------------------
+---------------------------
+ edbuser          | SCRAM-SHA-2564096:YlAHW4BgFyRogwVq1Gif2Q==+uF5hylwc0MiDJCwa967hJXBxchJ7Vc8qugML5uLFss=:5jwzTMUzYwr9NUo939
+kDZPWbk20/1ssIwM9qAUAeKP0=
+ application_user | SCRAM-SHA-2564096:XE7tFaOSI124NZLWXKdu9A==Y9yfSO+AlBiU0hrZgTWYI+e7X6erICpLshCIDh5TrlI=:T/hZ9aKAL/B33FpAoI
+MJZEcjXvxthI2nZcGOUMMIxAI=
+(2 rows)
+
+postgres=#
+postgres=# create database edbstore;
+CREATE DATABASE
+postgres=#
+postgres=# \c edbstore edbuser
+You are now connected to database "edbstore" as user "edbuser".
+edbstore=#
+edbstore=# show search_path ;
+   search_path
+-----------------
+ "$user", public
+(1 row)
+
+edbstore=# create table demo(id int);
+CREATE TABLE
+edbstore=#
+edbstore=# insert into demo values (generatE_series(1,1000));
+INSERT 0 1000
+edbstore=#
+edbstore=#
+edbstore=# create table sample as select * from demo ;
+SELECT 1000
+edbstore=#
+edbstore=# \dt
+         List of relations
+ Schema |  Name  | Type  |  Owner
+--------+--------+-------+---------
+ public | demo   | table | edbuser
+ public | sample | table | edbuser
+(2 rows)
+
+edbstore=# create user labour_user password '123456';
+CREATE ROLE
+edbstore=#
+edbstore=# \c - application_user
+Password for user application_user:
+You are now connected to database "edbstore" as user "application_user".
+edbstore=>
+edbstore=> \dt
+         List of relations
+ Schema |  Name  | Type  |  Owner
+--------+--------+-------+---------
+ public | demo   | table | edbuser
+ public | sample | table | edbuser
+(2 rows)
+
+edbstore=>
+edbstore=> create table test(id int);
+ERROR:  permission denied for schema public
+LINE 1: create table test(id int);
+                     ^
+edbstore=>
+edbstore=> select * from demo ;
+ERROR:  permission denied for table demo
+edbstore=>
+edbstore=>
+edbstore=> \c - edbuser
+Password for user edbuser:
+You are now connected to database "edbstore" as user "edbuser".
+edbstore=#
+edbstore=#
+edbstore=#
+edbstore=# grant select on public.demo to application_user ;
+GRANT
+edbstore=#
+edbstore=# grant create on schema public to labour_user ;
+GRANT
+edbstore=#
+edbstore=# grant select on all tables in schema public to labour_user ;
+GRANT
+edbstore=#
+edbstore=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$
+[postgres@localhost ~]$
+[postgres@localhost ~]$
+[postgres@localhost ~]$
+
+[postgres@localhost ~]$ psql -p 5001 -d edbstore -U labour_user
+Password for user labour_user:
+psql (17.12)
+Type "help" for help.
+
+edbstore=>
+edbstore=> \dt
+         List of relations
+ Schema |  Name  | Type  |  Owner
+--------+--------+-------+---------
+ public | demo   | table | edbuser
+ public | sample | table | edbuser
+(2 rows)
+
+edbstore=> show search_path ;
+   search_path
+-----------------
+ "$user", public
+(1 row)
+
+edbstore=> create table test(id int);
+CREATE TABLE
+edbstore=>
+edbstore=> select count(*) from demo ;
+
+===
+edbstore=> \c edbstore application_user
+Password for user application_user:
+You are now connected to database "edbstore" as user "application_user".
+edbstore=>
+edbstore=> \dt
+           List of relations
+ Schema |  Name  | Type  |    Owner
+--------+--------+-------+-------------
+ public | demo   | table | edbuser
+ public | sample | table | edbuser
+ public | test   | table | labour_user
+(3 rows)
+
+
+
+edbstore=> table sample ;
+ERROR:  permission denied for table sample
+edbstore=>
+edbstore=> table test ;
+ERROR:  permission denied for table test
+edbstore=>
+edbstore=> table demo ;
+
+
+
+========PRIVATE SCHEMA
+
+
+
+
+
+
+
+[postgres@localhost ~]$ psql -p 5001 -d edbstore -U labour_user
+Password for user labour_user:
+psql (17.12)
+Type "help" for help.
+
+edbstore=>
+\q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5001 -d postgres -U edbuser
+Password for user edbuser:
+psql (17.12)
+Type "help" for help.
+
+postgres=#
+postgres=# create user app01 password '123456';
+CREATE ROLE
+postgres=#
+postgres=# create user app02 password '123456';
+CREATE ROLE
+postgres=#
+postgres=# create database inventory;
+CREATE DATABASE
+postgres=#
+postgres=# \c inventory edbuser
+You are now connected to database "inventory" as user "edbuser".
+inventory=#
+inventory=# grant create on database inventory to app01;
+GRANT
+inventory=#
+inventory=# create schema accounts authorization app02;
+CREATE SCHEMA
+inventory=#
+inventory=#
+inventory=#
+inventory=#
+inventory=# \dn
+       List of schemas
+   Name   |       Owner
+----------+-------------------
+ accounts | app02
+ public   | pg_database_owner
+(2 rows)
+
+inventory=# \c inventory app01
+Password for user app01:
+You are now connected to database "inventory" as user "app01".
+inventory=>
+inventory=> create schema hr;
+CREATE SCHEMA
+inventory=>
+inventory=> create schema inventory;
+CREATE SCHEMA
+inventory=>
+
+
+
+inventory=> \dn
+        List of schemas
+   Name    |       Owner
+-----------+-------------------
+ accounts  | app02
+ hr        | app01
+ inventory | app01
+ public    | pg_database_owner
+(4 rows)
+
+inventory=>
+inventory=> \c inventory app01
+You are now connected to database "inventory" as user "app01".
+inventory=>
+inventory=> show search_path ;
+   search_path
+-----------------
+ "$user", public
+(1 row)
+
+inventory=> \q
+
+====SETTING THE DEFAULT SCHEMA AT USER LEVEL
+
+[postgres@localhost ~]$ psql -p 5001 -d inventory -U edbuser
+Password for user edbuser:
+psql (17.12)
+Type "help" for help.
+
+inventory=# alter user app01 set search_path to hr;
+ALTER ROLE
+inventory=#
+inventory=# alter user app02 set search_path to accounts;
+ALTER ROLE
+inventory=#
+inventory=# select usename,useconfig from pg_shadow ;
+     usename      |       useconfig
+------------------+------------------------
+ edbuser          |
+ application_user |
+ labour_user      |
+ app01            | {search_path=hr}
+ app02            | {search_path=accounts}
+(5 rows)
+
+inventory=# \q
+
+=================
+[postgres@localhost ~]$ psql -p 5001 -d inventory -U app01
+Password for user app01:
+psql (17.12)
+Type "help" for help.
+
+inventory=> show search_path ;
+ search_path
+-------------
+ hr
+(1 row)
+
+inventory=> create table empinfo(id int,name varchar);
+CREATE TABLE
+inventory=>
+inventory=> insert into empinfo values (generate_serieS(1,10),'postgres'||generate_Series(1,10));
+INSERT 0 10
+inventory=>
+
+
+inventory=> \c inventory app02
+Password for user app02:
+You are now connected to database "inventory" as user "app02".
+inventory=>
+inventory=> set search_path to hr;
+SET
+inventory=> \dt
+Did not find any relations.
+
+inventory=> \c - app01
+Password for user app01:
+You are now connected to database "inventory" as user "app01".
+inventory=>
+inventory=> grant usage on schema hr to app02;
+GRANT
+inventory=>
+inventory=> grant select on all tables in schema hr to app02;
+GRANT
+inventory=>
+inventory=> alter default privileges in schema hr grant select on tables to app02;
+ALTER DEFAULT PRIVILEGES
+
+inventory=> \c inventory app02
+Password for user app02:
+You are now connected to database "inventory" as user "app02".
+inventory=>
+inventory=> set search_path to hr;
+SET
+inventory=> \dt
+        List of relations
+ Schema |  Name   | Type  | Owner
+--------+---------+-------+-------
+ hr     | empinfo | table | app01
+(1 row)
+
+inventory=> select * from empinfo ;
+ id |    name
+----+------------
+  1 | postgres1
+  2 | postgres2
+  3 | postgres3
+  4 | postgres4
+  5 | postgres5
+  6 | postgres6
+  7 | postgres7
+  8 | postgres8
+  9 | postgres9
+ 10 | postgres10
+(10 rows)
+
+
+==============SCHEMA CASE STUDY 
+
+1. Connect to 5432 port 
+
+2. Create and Connect to edbstore database and create two schemas (north and south)
+
+3. Connect to north schema and create table sales_1
+
+4. Connect to south schema and create table sales_2
+
+5. Create two users (u01 and u02)
+
+6. Grant permission to u01 user to access edbstore database and north schema with it's tables
+
+7. Grant permission to u02 user to access edbstore database and south schema with it's tables
+
+8. Verify the permission using \z tablename
+
+
+
+
+
+
+
+
+
+
+==========CUSTOM ROLES AND USERS
+
+
+
+
+=====CONFIGURATION
+postgres=# select name,context from pg_settings where name in ('shared_buffers','autovacuum','work_mem','block_size');
+      name      |  context
+----------------+------------
+ autovacuum     | sighup  ---> reload at instance level only (no downtime), dynamic
+
+ block_size     | internal --> this can be changed using source code 
+
+ shared_buffers | postmaster --> this is static and need restart (downtime)
+
+ work_mem       | user  ---> this can be set at SESSION / USER / DATABASE / SERVER LEVEL NEED RELOAD
+(4 rows)
+
+============LABS
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# show config_file ;
+             config_file
+--------------------------------------
+ /app01/postgres/data/postgresql.conf
+(1 row)
+
+postgres=# select name,context from pg_settings where name in ('shared_buffers','autova
+      name      |  context
+----------------+------------
+ autovacuum     | sighup
+ block_size     | internal
+ shared_buffers | postmaster
+ work_mem       | user
+(4 rows)
+
+postgres=# show shared_buffers ;
+ shared_buffers
+----------------
+ 128MB
+(1 row)
+
+postgres=# show autovacuum;
+ autovacuum
+------------
+ on
+(1 row)
+
+postgres=# alter system set autovacuum to off;
+ALTER SYSTEM
+postgres=#
+postgres=# select pg_reload_conf();
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+postgres=# show autovacuum;
+ autovacuum
+------------
+ off
+(1 row)
+
+postgres=# alter system set shared_buffers to '256MB';
+ALTER SYSTEM
+postgres=#
+postgres=# show shared_buffers ;
+ shared_buffers
+----------------
+ 128MB
+(1 row)
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$  pg_ctl -D data restart
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show shared_buffers ;
+ shared_buffers
+----------------
+ 256MB
+(1 row)
+
+postgres=#
+postgres=# show work_mem ;
+ work_mem
+----------
+ 4MB
+(1 row)
+
+postgres=# set work_mem to '10MB';
+SET
+postgres=#
+postgres=# select pg_backend_pid();
+ pg_backend_pid
+----------------
+          10366
+(1 row)
+
+postgres=# \c
+You are now connected to database "postgres" as user "postgres".
+postgres=#
+postgres=# select pg_backend_pid();
+ pg_backend_pid
+----------------
+          10419
+(1 row)
+
+postgres=# show work_mem ;
+ work_mem
+----------
+ 4MB
+(1 row)
+
+postgres=# create user readonly password '123456';
+CREATE ROLE
+postgres=#
+postgres=# alter user readonly set work_mem to '100MB';
+ALTER ROLE
+postgres=#
+postgres=# \c - readonly
+You are now connected to database "postgres" as user "readonly".
+postgres=>
+postgres=> show work_mem ;
+ work_mem
+----------
+ 100MB
+(1 row)
+
+postgres=> \c - postgres
+You are now connected to database "postgres" as user "postgres".
+postgres=#
+postgres=#
+postgres=# show maintenance_work_mem ;
+ maintenance_work_mem
+----------------------
+ 64MB
+(1 row)
+
+postgres=# select datname from pg_database ;
+  datname
+-----------
+ postgres
+ wdpg_db
+ template1
+ template0
+(4 rows)
+
+postgres=# alter database wdpg_db set maintenance_work_mem to '100MB';
+ALTER DATABASE
+postgres=#
+postgres=# \c wdpg_db
+You are now connected to database "wdpg_db" as user "postgres".
+wdpg_db=#
+wdpg_db=# show maintenance_work_mem ;
+ maintenance_work_mem
+----------------------
+ 100MB
+(1 row)
+
+wdpg_db=#
+wdpg_db=# show shared_buffers ;
+ shared_buffers
+----------------
+ 256MB
+(1 row)
+
+wdpg_db=# \q
+
+
+
+
+
+
+
+
+
+==========TEST CASE
+
+Open psql and write a statement to change work_mem to 10MB. This change must persist across server restarts
+Open psql and write a statement to change work_mem to 20MB for the current session
+Open psql and write a statement to change work_mem to 1 MB for the postgres user
+Open the configuration file for your Postgres database cluster and make the following changes
+Maximum allowed connections to 50
+Authentication time to 10 mins
+Shared buffers to 256 MB
+work_mem to 10 MB
+wal_buffers to 8MB
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+==================LOG MANAGEMENT
+postgres=# alter system set log_directory to 'wd_log';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_min_duration_statement to 2000;;
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_line_prefix to '%t %u %d %r %p ';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_statement to 'all';
+ALTER SYSTEM
+postgres=#
+postgres=# select pg_reload_conf();
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+=============
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show log_directory ;
+ log_directory
+---------------
+ log
+(1 row)
+
+postgres=# show log_filename ;
+   log_filename
+-------------------
+ postgresql-%a.log
+(1 row)
+
+postgres=# show log_rotation_size ;
+ log_rotation_size
+-------------------
+ 0
+(1 row)
+
+
+
+postgres=# show log_min_duration_statement ;
+ log_min_duration_statement
+----------------------------
+ -1
+(1 row)
+
+postgres=# show log_line_prefix ;
+ log_line_prefix
+-----------------
+ %m [%p]
+(1 row)
+
+postgres=# show log_statement;
+ log_statement
+---------------
+ none
+(1 row)
+
+postgres=#
+postgres=# alter system set log_directory to 'wd_log';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_min_duration_statement to 2000;;
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_line_prefix to '%t %u %d %r %p ';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_statement to 'all';
+ALTER SYSTEM
+postgres=#
+postgres=# select pg_reload_conf();
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+postgres=# create table test_log(id int);
+CREATE TABLE
+postgres=#
+postgres=# insert into test_log values(generate_series(1,10));
+INSERT 0 10
+postgres=# alter table test_log add name varchar;
+ALTER TABLE
+postgres=#
+postgres=# drop table test_log;
+DROP TABLE
+postgres=# create table test_log(id int);
+CREATE TABLE
+postgres=#
+postgres=# insert into test_log values(generate_series(1,1000000));
+INSERT 0 1000000
+postgres=#
+postgres=# insert into test_log values(generate_series(1,10000000));
+INSERT 0 10000000
+postgres=#
+postgres=# alter system set log_connection to on;
+ERROR:  unrecognized configuration parameter "log_connection"
+postgres=#
+postgres=# alter system set log_connections to on;
+ALTER SYSTEM
+postgres=#
+postgres=# select pg_reload_conf();
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 -d wdpg_db -U postgres -h 127.0.0.1
+psql (17.12)
+Type "help" for help.
+
+wdpg_db=#
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+==============PGBADGER MONITORING TOOL
+
+DOWNLOAD from below link :
+
+======OPEN NEW TERMINAL
+
+[root@localhost ~]# whoami
+root
+
+[root@localhost ~]# dnf install perl -y
+
+
+[root@localhost ~]#  cd /app01/postgres
+
+[root@localhost ~]# wget https://github.com/darold/pgbadger/archive/refs/heads/master.zip
+
+[root@localhost ~]#  unzip master.zip (dnf install unzip)
+
+[root@localhost ~]# chown postgres:postgres /app01 -R
+
+[root@localhost ~]# su - postgres
+===========================
+
+[postgres@localhost ~]$ cd /app01/postgres
+
+[postgres@localhost ~]$ initdb -D pgdata -c "port=5436"
+
+[postgres@localhost ~]$ cd pgdata
+
+[postgres@localhost ~]$ vi postgresql.auto.conf
+
+log_destination = 'stderr'			NOTES ---> logs are generated in text format
+logging_collector = on		    	NOTES ---> logger process
+log_rotation_age = 0              	NOTES ---> duration of log file 
+log_rotation_size=0               	NOTES ---> log file size 
+log_min_duration_statement = 0      NOTES ---> log slow running statement
+log_checkpoints = on                NOTES ---> log consistent location of checkpoint after commit
+log_connections = on                NOTES ---> log all sucessfull connections
+log_disconnections = on          	NOTES ---> disconnted information
+log_duration = on             		NOTES ---> execution time of all statement 
+log_error_verbosity = verbose 		NOTES ---> log full description of the error statement 
+log_statement = 'all'		 		NOTES ---> log DDL + DML
+
+log_line_prefix = '%t [%p]: [%l-1] user=%u,db=%d ' NOTES ---> %t time %p PID %l Line number of error %u username %d dbname 
+
+
+
+:wq
+[postgres@localhost ~]$ pg_ctl -D /app01/postgres/pgdata start
+
+
+[postgres@localhost ~]$  psql -p 5436
+
+postgres=# create user u01 password '123456';
+
+postgres=# create database db1;
+
+postgres=# create database db2;
+
+postgres=# create database db3;
+
+postgres=# grant connect,create on database db1 to u01;
+
+postgres=# grant connect,create on database db2 to u01;
+
+postgres=# grant connect,create on database db3 to u01;
+
+
+postgres=# \c db1 postgres
+
+postgres=# create table tbl1 as select * from pg_class;
+
+postgres=# select count(*) from tbl1;
+
+postgres=# \c db2 postgres
+
+postgres=# create table tbl1 (id int);
+
+postgres=# insert into tbl1 select * from generate_Series(1,100000) order by random();
+
+postgres=# update tbl1 set id=1 where id between 1 and 100;
+
+postgres=# \c db3 postgres
+
+postgres=# create table tbl1 (id int,name varchar);
+
+postgres=# insert into tbl1 values(generate_Series(1,100000), 'postgres');
+
+postgres=# delete from tbl1 where id between 1 and 6000;
+
+postgres=# select count(*) from tbl1;
+
+postgres=# \q
+
+[postgres@localhost ~]$ cd /app01/postgres 
+
+[postgres@localhost ~]$ cd pgbadger-master
+
+[postgres@localhost ~]$
+[postgres@localhost ~]$ ./pgbadger -f stderr -o report.html /app01/postgres/pgdata/log/postgresql-Tue.log 
+
+[postgres@localhost ~]$ ls
+ChangeLog  CONTRIBUTING.md  doc  LICENSE  Makefile.PL  MANIFEST  META.yml  pgbadger  README  report.html  tools
+
+
+NOTE : open report.html in Firefox
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+============DAY TWO
+
+========TABLESPACE
+
+
+
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D data/ start
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# select oid,spcname as tablespace_name from pg_tablespace ;
+ oid  | tablespace_name
+------+-----------------
+ 1663 | pg_default
+ 1664 | pg_global
+(2 rows)
+
+postgres=# select oid as directory,datname as database_name,dattablespace from pg_database ;
+ directory | database_name | dattablespace
+-----------+---------------+---------------
+         5 | postgres      |          1663
+     16389 | wdpg_db       |          1663
+         1 | template1     |          1663
+         4 | template0     |          1663
+(4 rows)
+
+postgres=#
+postgres=# create database salesdb;
+CREATE DATABASE
+postgres=#
+postgres=# select oid as directory,datname as database_name,dattablespace from pg_database ;
+ directory | database_name | dattablespace
+-----------+---------------+---------------
+         5 | postgres      |          1663
+     16389 | wdpg_db       |          1663
+         1 | template1     |          1663
+         4 | template0     |          1663
+     24588 | salesdb       |          1663
+(5 rows)
+
+postgres=# \c salesdb postgres
+You are now connected to database "salesdb" as user "postgres".
+salesdb=#
+salesdb=# create table sales_2024(id int);
+CREATE TABLE
+salesdb=#
+salesdb=# create table sales_2025(id int);
+CREATE TABLE
+salesdb=#
+salesdb=# select relfilenode as datafile,relname as tablename from pg_class where relname like 'sales%';
+ datafile | tablename
+----------+------------
+    24589 | sales_2024
+    24592 | sales_2025
+(2 rows)
+
+salesdb=# select relfilenode as datafile,relname as tablename,reltablespace from pg_class where relname like 'sales%';
+ datafile | tablename  | reltablespace
+----------+------------+---------------
+    24589 | sales_2024 |             0
+    24592 | sales_2025 |             0
+(2 rows)
+
+NOTE : if database, table or index created in single tablespace the reltablespace ==> ZERO
+
+salesdb=#
+salesdb=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+salesdb=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd /app01/postgres/data/base/24588/
+[postgres@localhost 24588]$
+[postgres@localhost 24588]$ ls  24589
+24589
+[postgres@localhost 24588]$ ls 24592
+24592
+[postgres@localhost 24588]$
+[postgres@localhost 24588]$ pwd
+/app01/postgres/data/base/24588
+[postgres@localhost 24588]$
+[postgres@localhost 24588]$ exit
+
+[root@localhost ~]# mkdir /ssd-drive/base2 -p
+[root@localhost ~]#
+[root@localhost ~]# chown postgres:postgres /ssd-drive/ -R
+[root@localhost ~]#
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 salesdb postgres
+psql (17.12)
+Type "help" for help.
+
+salesdb=# select oid,spcname as tablespace_name from pg_tablespace ;
+ oid  | tablespace_name
+------+-----------------
+ 1663 | pg_default
+ 1664 | pg_global
+(2 rows)
+
+salesdb=# create tablespace tblspc location '/ssd-drive/base2';
+CREATE TABLESPACE
+salesdb=#
+salesdb=# select oid,spcname as tablespace_name from pg_tablespace ;
+  oid  | tablespace_name
+-------+-----------------
+  1663 | pg_default
+  1664 | pg_global
+ 24595 | tblspc
+(3 rows)
+
+salesdb=# select oid,spcname as tablespace_name,pg_tablespace_location(oid) from pg_tablespace ;
+  oid  | tablespace_name | pg_tablespace_location
+-------+-----------------+------------------------
+  1663 | pg_default      |
+  1664 | pg_global       |
+ 24595 | tblspc          | /ssd-drive/base2
+(3 rows)
+
+salesdb=#
+
+
+==========MOVING OBJECTS TO NEW TABLESPACE
+
+salesdb=# create table sales_2026(id int) tablespace tblspc ;
+CREATE TABLE
+salesdb=# select relfilenode as datafile,relname as tablename,reltablespace from pg_class where relname like                   'sales%';
+ datafile | tablename  | reltablespace
+----------+------------+---------------
+    24589 | sales_2024 |             0
+    24592 | sales_2025 |             0
+    24596 | sales_2026 |         24595
+(3 rows)
+
+salesdb=#
+salesdb=# alter table sales_2025 set tablespace tblspc ;
+ALTER TABLE
+salesdb=#
+salesdb=# select relfilenode as datafile,relname as tablename,reltablespace from pg_class where relname like                   'sales%';
+ datafile | tablename  | reltablespace
+----------+------------+---------------
+    24589 | sales_2024 |             0
+    24599 | sales_2025 |         24595
+    24596 | sales_2026 |         24595
+(3 rows)
+
+salesdb=#
+salesdb=# create index sales_2024_idx on sales_2024(id) tablespace tblspc ;
+CREATE INDEX
+salesdb=#
+
+
+
+
+salesdb=# select relfilenode as datafile,relname as tablename,reltablespace from pg_class where relname like                   'sales%';
+ datafile |   tablename    | reltablespace
+----------+----------------+---------------
+    24589 | sales_2024     |             0
+    24600 | sales_2024_idx |         24595
+    24599 | sales_2025     |         24595
+    24596 | sales_2026     |         24595
+(4 rows)
+
+salesdb=# create database edbstore tablespace tblspc ;
+CREATE DATABASE
+salesdb=#
+salesdb=# select oid as directory,datname as database_name,dattablespace from pg_database ;                                    
+
+directory | database_name | dattablespace
+-----------+---------------+---------------
+         5 | postgres      |          1663
+     16389 | wdpg_db       |          1663
+         1 | template1     |          1663
+         4 | template0     |          1663
+     24588 | salesdb       |          1663
+     24601 | edbstore      |         24595
+(6 rows)
+
+salesdb=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd /ssd-drive/base2/PG_17_202406281/
+[postgres@localhost PG_17_202406281]$
+[postgres@localhost PG_17_202406281]$ ls
+24588  24601
+[postgres@localhost PG_17_202406281]$ cd 24588/
+[postgres@localhost 24588]$
+[postgres@localhost 24588]$ ls
+24596  24599  24600
+[postgres@localhost 24588]$
+
+
+
+
+
+
+
+
+
+
+
+============MOVING TABLESPACE
+
+Tablespace storage is full
+All Objects under the tablespace are running very slow
+
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# \db
+           List of tablespaces
+    Name    |  Owner   |     Location
+------------+----------+------------------
+ pg_default | postgres |
+ pg_global  | postgres |
+ tblspc     | postgres | /ssd-drive/base2
+(3 rows)
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D data/ stop
+waiting for server to shut down.... done
+server stopped
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd data/pg_tblspc/
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+
+
+
+[postgres@localhost pg_tblspc]$ whoami
+postgres
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ exit
+logout
+[root@localhost ~]#
+[root@localhost ~]# whoami
+root
+[root@localhost ~]# mkdir /wd_ssd_drive
+[root@localhost ~]#
+[root@localhost ~]# chown postgres:postgres /wd_ssd_drive/ -R
+
+
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd data/pg_tblspc/
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd data/pg_tblspc/
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ mv /ssd-drive/base2/ /wd_ssd_drive/
+
+
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+
+
+
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 16 Dec 14 23:27 24595 -> /ssd-drive/base2
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ ln -fs /wd_ssd_drive/base2/ 24595
+[postgres@localhost pg_tblspc]$
+[postgres@localhost pg_tblspc]$ ls -ltr
+total 0
+lrwxrwxrwx. 1 postgres postgres 20 Dec 14 23:58 24595 -> /wd_ssd_drive/base2/
+[postgres@localhost pg_tblspc]$
+
+
+[postgres@localhost pg_tblspc]$ pg_ctl -D /app01/postgres/data/ start
+
+
+[postgres@localhost pg_tblspc]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory
+----------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# \db
+             List of tablespaces
+    Name    |  Owner   |       Location
+------------+----------+----------------------
+ pg_default | postgres |
+ pg_global  | postgres |
+ tblspc     | postgres | /wd_ssd_drive/base2/
+(3 rows)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+============SSH KEYGEN STEPS
+
+==create password from both servers
+
+[root@localhost ~]# passwd postgres
+Changing password for user postgres.
+New password: 123456
+BAD PASSWORD: The password is shorter than 8 characters
+Retype new password: 123456
+passwd: all authentication tokens updated successfully.
+
+[root@localhost ~]# vi /etc/selinux/config
+
+SELINUX=permissive
+
+:wq
+
+[root@localhost ~]# setenforce 0
+
+[root@localhost ~]# su - postgres
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+
+=====FROM FIRST SERVER
+
+
+[postgres@localhost ~]$ ssh-keygen -t rsa [HIT ENTER WITHOUT TYPING ANYTHING IN THE LINUX]
+
+[postgres@localhost ~]$ ssh-copy-id 2nd_server_ip
+
+postgres@192.168.56.198's password:
+
+[postgres@localhost ~]$ ssh 2nd_server_ip
+
+
+=====FROM SECOND SERVER
+
+[postgres@localhost ~]$ ssh-keygen -t rsa [HIT ENTER WITHOUT TYPING ANYTHING IN THE LINUX]
+
+[postgres@localhost ~]$ ssh-copy-id 1ST_server_ip
+
+postgres@192.168.56.198's password:
+
+[postgres@localhost ~]$ ssh 1ST_server_ip
+
+
+
+=============SECURITY : PG_HBA.CONF
+
+====configure in first vm only
+
+[postgres@localhost ~]$ cd data/
+[postgres@localhost data]$
+[postgres@localhost data]$ vi pg_hba.conf
+
+#local   all             all                                     trust
+
+local   db01            u01                             scram-sha-256
+local   db02            u02                             trust
+local   postgres        postgres                        trust
+local   all             postgres                        reject
+
+:wq
+
+[postgres@localhost data]$ cd
+
+[postgres@localhost ~]$ pg_ctl -D data/ reload
+
+[postgres@localhost ~]$ psql -p 5432 -U postgres -d postgres
+psql (17.12)
+Type "help" for help.
+
+postgres=# create database db01;
+CREATE DATABASE
+postgres=#
+postgres=# create database db02;
+CREATE DATABASE
+postgres=#
+postgres=# create user u01 password '123456';
+CREATE ROLE
+postgres=#
+postgres=#
+postgres=# create user u02 password '123456';
+CREATE ROLE
+postgres=# \q
+
+
+
+[postgres@localhost ~]$ psql -p 5432 -d db01 -U u01
+Password for user u01:
+psql (17.12)
+Type "help" for help.
+
+db01=> \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 -d db02 -U u02
+psql (17.12)
+Type "help" for help.
+
+db02=> \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 -d postgres -U postgres
+psql (17.12)
+Type "help" for help.
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ psql -p 5432 -d db01 -U postgres
+psql: error: connection to server on socket "/run/postgresql/.s.PGSQL.5432" failed: FATAL:  pg_hba.conf rejects connection for host "[local]", user "postgres", database "db01", no encryption
+
+
+=========HBA BETWEEN TWO SERVERS
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ vi data/pg_hba.conf
+
+host    all             all             2nd_server_ip/32        trust
+
+:wq
+
+[postgres@localhost ~]$ pg_ctl -D data/ reload
+
+[postgres@localhost ~]$ exit
+logout
+[root@localhost ~]#
+[root@localhost ~]# whoami
+root
+[root@localhost ~]# systemctl stop firewalld
+[root@localhost ~]#
+[root@localhost ~]# su - postgres
+
+
+
+
+
+
+
+
+
+
+[postgres@localhost ~]$ psql -p 5432
+psql (17.12)
+Type "help" for help.
+
+postgres=# select pid,query,client_addr,application_name from pg_stat_activity ;
+ pid  |                                 query                                 | client_addr | applicatio
+n_name
+------+-----------------------------------------------------------------------+-------------+-----------
+-------
+ 3716 | select pid,query,client_addr,application_name from pg_stat_activity ; |             | psql
+ 3622 |                                                                       |             |
+ 3618 |                                                                       |             |
+ 3621 |                                                                       |             |
+ 3619 |                                                                       |             |
+(5 rows)
+
+
+
+===FROM FIRST SERVER
+
+
+postgres=# alter system set listen_addresses to 'first_Server_ip';
+ALTER SYSTEM
+postgres=#
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D data/ restart
+
+
+
+==========FROM SECOND SERVER
+
+psql -p 5432 -h first_server_ip -d postgres -U postgres
+
+Note : check from first server pg_stat_activity statement
+
+
+
+
+
+
+
+
+
+
+
+
+============CONTINUOUS ARCHIVING
+
+
+
+[postgres@localhost ~]$ killall postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ rm -rf *
+
+[postgres@localhost ~]$ mkdir archive
+[postgres@localhost ~]$
+[postgres@localhost ~]$ initdb -D prodserver -c "port=5001"
+
+[postgres@localhost ~]$ pg_ctl -D prodserver/ start
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+
+
+postgres=# show data_directory;
+       data_directory
+----------------------------
+ /app01/postgres/prodserver
+(1 row)
+
+postgres=# \q
+
+========
+
+[postgres@localhost ~]$ vi prodserver/postgresql.auto.conf
+
+listen_addresses='192.168.56.197'
+wal_keep_size='20GB'
+archive_mode=on
+archive_command='cp %p /app01/postgres/archive/%f'
+
+:wq
+
+[postgres@localhost ~]$ pg_ctl -D prodserver/ restart
+
+[postgres@localhost ~]$ ps -ef | grep postgres
+root        4003    3939  0 04:13 pts/2    00:00:00 su - postgres
+postgres    4004    4003  0 04:13 pts/2    00:00:00 -bash
+postgres    4129       1  0 04:16 ?        00:00:00 /usr/pgsql-17/bin/postgres -D prodserver
+postgres    4130    4129  0 04:16 ?        00:00:00 postgres: logger
+postgres    4131    4129  0 04:16 ?        00:00:00 postgres: checkpointer
+postgres    4132    4129  0 04:16 ?        00:00:00 postgres: background writer
+postgres    4134    4129  0 04:16 ?        00:00:00 postgres: walwriter
+postgres    4135    4129  0 04:16 ?        00:00:00 postgres: autovacuum launcher
+postgres    4136    4129  0 04:16 ?        00:00:00 postgres: archiver
+postgres    4137    4129  0 04:16 ?        00:00:00 postgres: logical replication launcher
+
+
+=====FROM SECOND TERMINAL
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd archive/
+[postgres@localhost archive]$
+[postgres@localhost archive]$ ls
+
+
+====FROM FIRST TERMINAL 
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+
+postgres=# show data_directory;
+       data_directory
+----------------------------
+ /app01/postgres/prodserver
+(1 row)
+
+postgres=# show archive_mode ;
+ archive_mode
+--------------
+ on
+(1 row)
+
+postgres=# show archive_command ;
+         archive_command
+----------------------------------
+ cp %p /app01/postgres/archive/%f
+(1 row)
+
+postgres=# show wal_keep_size ;
+ wal_keep_size
+---------------
+ 20GB
+(1 row)
+
+postgres=# create table t1 as select * from pg_class,pg_description;
+
+postgres=# \q
+
+[postgres@localhost archive]$ psql -p 5001 -c "select pg_switch_wal();"
+ pg_switch_wal
+---------------
+ 0/24B06B40
+(1 row)
+
+
+=====FROM SECOND TERMINAL
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd archive/
+[postgres@localhost archive]$
+[postgres@localhost archive]$ ls
+
+
+
+
+========TWO SERVER ARCHIVES
+
+===connect to second server
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ mkdir remote_archive
+
+========FIRST SERVER
+
+[postgres@localhost ~]$ vi prodserver/postgresql.auto.conf
+
+listen_addresses='first_server_ip'
+wal_keep_size='20GB'
+archive_mode=on
+
+Note : only add below parameter
+
+archive_command='cp %p /app01/postgres/archive/%f && scp %p postgres@2nd_server_ip:/app01/postgres/remote_archive/%f'
+
+:wq 
+
+[postgres@localhost ~]$ pg_ctl -D prodserver/ reload
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+       data_directory
+----------------------------
+ /app01/postgres/prodserver
+(1 row)
+
+postgres=# show archive_command ;
+                                           archive_command
+------------------------------------------------------------------------------------------------------
+ cp %p /app01/postgres/archive/%f && scp %p postgres@192.168.56.198:/app01/postgres/remote_archive/%f
+(1 row)
+
+postgres=# create table t2 as select * from pg_class,pg_description;
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$ cd archive/
+[postgres@localhost archive]$ ls
+000000010000000000000001  000000010000000000000009 
+
+
+
+===from second server 
+
+[postgres@localhost ~]$ cd remote_archive/
+
+[postgres@localhost remote_archive]$ ls
+
+
+=============HOT BACKUP AND RESTORE
+
+=====FROM SECOND SERVER
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ mkdir prod_archive
+
+====FIRST SERVER
+
+
+[postgres@localhost ~]$
+[postgres@localhost ~]$ killall postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ rm -rf *
+[postgres@localhost ~]$
+[postgres@localhost ~]$ initdb -D production -c "port=7001"
+
+[postgres@localhost ~]$ pg_ctl -D production/ start
+
+[postgres@localhost ~]$ psql -p 7001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+       data_directory
+----------------------------
+ /app01/postgres/production
+(1 row)
+
+postgres=# show archive_mode ;
+ archive_mode
+--------------
+ off
+(1 row)
+
+postgres=# create table sales_1 as select * from pg_class,pg_description;
+SELECT 2160490
+postgres=#
+postgres=# create table sales_2 as select * from pg_class,pg_description;
+SELECT 2176108
+postgres=#
+postgres=# create table sales_3 as select * from pg_class,pg_description;
+SELECT 2191726
+postgres=#
+postgres=# create table sales_4 as select * from pg_class,pg_description;
+SELECT 2207344
+
+
+===ENABLE ARCHIVES
+
+postgres=# alter system set archive_mode to on;
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set archive_command to 'scp %p postgres@192.168.56.198:/app01/postgres/prod_archive/%f';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set wal_keep_size to '20GB';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set listen_addresses to '*';
+ALTER SYSTEM
+postgres=#
+postgres=# \q
+
+
+[postgres@localhost ~]$ pg_ctl -D production/ restart
+
+===configure hba.conf in first server
+
+[postgres@localhost ~]$ vi production/pg_hba.conf
+
+host    replication     all             2ND_SERVER_IP/32       trust
+
+
+:wq
+
+[postgres@localhost ~]$ pg_ctl -D production/ reload
+
+================FROM SECOND SERVER TAKE FULL BACKUP
+
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_basebackup -p 7001 -h FIRST_SERVER_IP -D Dec-15-2026-Backup -c fast -P
+
+
+[postgres@localhost ~]$ tar -cf Dec-15-2026-Backup.tar Dec-15-2026-Backup/
+
+====FROM FIRST SERVER
+
+[postgres@localhost ~]$ psql -p 7001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+       data_directory
+----------------------------
+ /app01/postgres/production
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |  Name   | Type  |  Owner
+--------+---------+-------+----------
+ public | sales_1 | table | postgres
+ public | sales_2 | table | postgres
+ public | sales_3 | table | postgres
+ public | sales_4 | table | postgres
+(4 rows)
+
+postgres=# show archive_command ;
+                        archive_command
+----------------------------------------------------------------
+ scp %p postgres@192.168.56.198:/app01/postgres/prod_archive/%f
+(1 row)
+
+postgres=# create table bkp1 as select * from pg_class,pg_description;
+SELECT 2222962
+postgres=#
+postgres=# create table bkp2 as select * from pg_class,pg_description;
+SELECT 2238580
+postgres=#
+postgres=# create table bkp3 as select * from pg_class,pg_description;
+SELECT 2254198
+
+postgres=# \q
+
+=====PRODUCTION SERVER CRASHED
+
+[postgres@localhost ~]$ killall postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ rm -rf production/
+
+===========CONNECT TO BACKUP SERVER AND APPLY THE ARCHIVES
+
+
+[postgres@localhost ~]$ cd Dec-15-2026-Backup/
+
+[postgres@localhost Dec-15-2026-Backup]$ touch recovery.signal
+
+[postgres@localhost Dec-15-2026-Backup]$ vi postgresql.auto.conf
+
+restore_command='cp /app01/postgres/prod_archive/%f %p'
+
+:wq
+
+[postgres@localhost Dec-15-2026-Backup]$ cd
+
+[postgres@localhost ~]$ pg_ctl -D Dec-15-2026-Backup start
+
+[postgres@localhost ~]$ psql -p 7001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+           data_directory
+------------------------------------
+ /app01/postgres/Dec-15-2026-Backup
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |  Name   | Type  |  Owner
+--------+---------+-------+----------
+ public | bkp1    | table | postgres
+ public | bkp2    | table | postgres
+ public | bkp3    | table | postgres
+ public | sales_1 | table | postgres
+ public | sales_2 | table | postgres
+ public | sales_3 | table | postgres
+ public | sales_4 | table | postgres
+(7 rows)
+
+postgres=# \q
+===================PITR BACKUP AND RESTORE
+
+
+
+
+[postgres@localhost ~]$ killall postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ rm -rf *
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pwd
+/app01/postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ mkdir pitr_archive
+[postgres@localhost ~]$
+[postgres@localhost ~]$ initdb -D pitr_prod -c "port=5001"
+
+[postgres@localhost ~]$ pg_ctl -D pitr_prod/ start
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+      data_directory
+---------------------------
+ /app01/postgres/pitr_prod
+(1 row)
+
+postgres=# create table archive_one as select * from pg_class,pg_description;
+SELECT 2160490
+postgres=#
+postgres=# create table archive_two as select * from pg_class,pg_description;
+SELECT 2176108
+postgres=#
+postgres=# alter system set archive_command to 'cp %p /app01/postgres/pitr_archive/%f';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set wal_keep_size to '20GB';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set archive_mode to on;
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set listen_addresses to '*';
+ALTER SYSTEM
+postgres=#
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D pitr_prod/ restart
+
+===TAKE FULL BACKUP
+
+[postgres@localhost ~]$ pg_basebackup -p 5001 -D /app01/postgres/PITR-DEC122026 -c fast -P
+
+[postgres@localhost ~]$ tar -cf PITR-DEC122026.tar PITR-DEC122026/
+
+======AFTER BACKUP CONNECT TO SERVER 
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+      data_directory
+---------------------------
+ /app01/postgres/pitr_prod
+(1 row)
+
+postgres=# show archive_mode ;
+ archive_mode
+--------------
+ on
+(1 row)
+
+postgres=# show archive_command ;
+            archive_command
+---------------------------------------
+ cp %p /app01/postgres/pitr_archive/%f
+(1 row)
+
+postgres=# show wal_keep_size ;
+ wal_keep_size
+---------------
+ 20GB
+(1 row)
+
+postgres=# alter system set log_line_prefix to '%t %u %d %h ';
+ALTER SYSTEM
+postgres=#
+postgres=# alter system set log_statement to 'all';
+ALTER SYSTEM
+postgres=#
+postgres=# select pg_reload_conf();
+ pg_reload_conf
+----------------
+ t
+(1 row)
+
+postgres=#
+postgres=#
+postgres=# create table pitr_one as select * from pg_class,pg_description limit 10000;
+SELECT 10000
+postgres=#
+postgres=# create table pitr_two as select * from pg_class,pg_description limit 100000;
+SELECT 100000
+postgres=#
+postgres=# create table pitr_three as select * from pg_class,pg_description limit 1500000;
+SELECT 1500000
+postgres=#
+postgres=# drop table pitr_two;
+DROP TABLE
+postgres=#
+postgres=# create table pitr_four as select * from pg_class,pg_description;
+SELECT 2222962
+postgres=#
+postgres=# \dt
+            List of relations
+ Schema |    Name     | Type  |  Owner
+--------+-------------+-------+----------
+ public | archive_one | table | postgres
+ public | archive_two | table | postgres
+ public | pitr_four   | table | postgres
+ public | pitr_one    | table | postgres
+ public | pitr_three  | table | postgres
+(5 rows)
+
+
+
+====OPEN NEW TERMINAL TO CHECK ALERT LOGS
+
+[postgres@localhost ~]$ cd pitr_prod/log/
+[postgres@localhost log]$
+[postgres@localhost log]$ tail -f postgresql-Tue.log
+
+
+====CONNECT TO THIRD TERMINAL AND IMPLEMENT PITR 
+
+[root@localhost ~]# su - postgres
+[postgres@localhost ~]$
+[postgres@localhost ~]$ ls
+pitr_archive  PITR-DEC122026  PITR-DEC122026.tar  pitr_prod
+[postgres@localhost ~]$
+[postgres@localhost ~]$ cd PITR-DEC122026/
+[postgres@localhost PITR-DEC122026]$
+[postgres@localhost PITR-DEC122026]$ touch recovery.signal
+[postgres@localhost PITR-DEC122026]$
+[postgres@localhost PITR-DEC122026]$ vi postgresql.auto.conf
+
+archive_command = 'cp %p /app01/postgres/pitr_archive/%f'
+wal_keep_size = '20GB'
+archive_mode = 'on'
+listen_addresses = '*'
+port=5002
+restore_command='cp /app01/postgres/pitr_archive/%f %p'
+recovery_target_time='2026-12-08 02:02:53'  --> ADD PITR3 CREATION TIME STAMP
+
+:wq
+
+[postgres@localhost PITR-DEC122026]$ cd
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_ctl -D PITR-DEC122026 start
+
+[postgres@localhost ~]$ psql -p 5002
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+         data_directory
+--------------------------------
+ /app01/postgres/PITR-DEC122026
+(1 row)
+
+postgres=# \dt
+            List of relations
+ Schema |    Name     | Type  |  Owner
+--------+-------------+-------+----------
+ public | archive_one | table | postgres
+ public | archive_two | table | postgres
+ public | pitr_one    | table | postgres
+ public | pitr_two    | table | postgres
+(4 rows)
+
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_dump -p 5002 --table=pitr_two -f /app01/postgres/pitr2.sql
+
+
+=====CONNECT TO PRODUCTION SERVER AND RESTORE THE FILE 
+
+[postgres@localhost ~]$ psql -p 5001
+psql (17.12)
+Type "help" for help.
+
+postgres=# show data_directory;
+      data_directory
+---------------------------
+ /app01/postgres/pitr_prod
+(1 row)
+
+postgres=# \dt
+            List of relations
+ Schema |    Name     | Type  |  Owner
+--------+-------------+-------+----------
+ public | archive_one | table | postgres
+ public | archive_two | table | postgres
+ public | pitr_four   | table | postgres
+ public | pitr_one    | table | postgres
+ public | pitr_three  | table | postgres
+(5 rows)
+
+postgres=# \i /app01/postgres/pitr2.sql
+
+postgres=# \c
+You are now connected to database "postgres" as user "postgres".
+postgres=#
+
+
+
+postgres=# \dt
+            List of relations
+ Schema |    Name     | Type  |  Owner
+--------+-------------+-------+----------
+ public | archive_one | table | postgres
+ public | archive_two | table | postgres
+ public | pitr_four   | table | postgres
+ public | pitr_one    | table | postgres
+ public | pitr_three  | table | postgres
+ public | pitr_two    | table | postgres
+(6 rows)
+
+
+
+==========DATA DICTIONARY 
+
+pg_stat_activity is one of the most important PostgreSQL monitoring views for DBAs.
+
+It provides information about all current server processes and client connections, including:
+- Active SQL queries.
+- Idle connections.
+- Long-running queries.
+- Connection status.
+- Query execution start time.
+- Transaction start time.
+- Waiting sessions and lock-related activity.
+- User, database and application information.
+
+======================
+
+pg_stat_user_tables is a PostgreSQL statistics view that provides table-level activity statistics for all user-defined tables.
+
+It helps DBAs monitor how frequently tables are accessed and how many INSERT, UPDATE, DELETE and VACUUM operations have occurred.
+
+explain select * from table where id <= 1000;
+
+==
+pg_stat_user_indexes
+
+It helps DBAs monitor how frequently tables are accessed and how many INSERT, UPDATE, DELETE and VACUUM operations have occurred.
+
+vacuum table; (backend used index)
+
+
+emp(id, name,salary)
+
+idex (id and name) -->
+
+===============================
+pg_statio_user_tables is a PostgreSQL system statistics view that provides I/O statistics for all user-defined tables.
+
+It is particularly useful for:
+
+- Identifying tables with high disk reads.
+- Checking cache hit activity.
+- Understanding sequential and index access I/O.
+- Identifying tables that may benefit from better indexing or memory tuning.
+================
+
+SELECT
+    schemaname,
+    relname,
+    heap_blks_read,
+    heap_blks_hit,
+    ROUND(
+        100.0 * heap_blks_hit /
+        NULLIF(heap_blks_hit + heap_blks_read, 0),
+        2
+    ) AS heap_cache_hit_ratio
+FROM pg_statio_user_tables
+ORDER BY heap_cache_hit_ratio ASC NULLS FIRST;
+
+
+=============================
+Check index I/O statistics :-
+
+SELECT
+    schemaname,
+    relname,
+    idx_blks_read,
+    idx_blks_hit,
+    ROUND(
+        100.0 * idx_blks_hit /
+        NULLIF(idx_blks_hit + idx_blks_read, 0),
+        2
+    ) AS index_cache_hit_ratio
+FROM pg_statio_user_tables
+ORDER BY idx_blks_read DESC;
+
+
+===================
+pg_buffercache 
+
+pageinspect
+
+pgstatuple
+
+pg_stat_statements
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+============DAY THREE
+
+=======================================================
+Cascade Replication
+========================================================
+
+[root@localhost ~]# su - postgres
+
+[postgres@localhost ~]$  cd /app01/postgres
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  initdb -D primary/
+
+[postgres@localhost ~]$  cd primary/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.auto.conf 
+
+listen_addresses = '*'
+wal_keep_size = '5GB'  
+port=6001
+
+:WQ
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/primary/ start
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  pg_basebackup -p 6001 -D /app01/postgres/standby/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  pg_basebackup -p 6001 -D /app01/postgres/cascade1/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  pg_basebackup -p 6001 -D /app01/postgres/cascade2
+===================================
+[postgres@localhost ~]$  cd /app01/postgres/standby/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.auto.conf 
+
+port = 6002
+primary_conninfo='host=127.0.0.1 (note primary_ip_address) port=6001 (note primary_port)'
+
+:WQ
+
+[postgres@localhost ~]$  touch standby.signal
+
+======================================
+[postgres@localhost ~]$  cd /app01/postgres/cascade1/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.auto.conf 
+
+port = 6003 
+primary_conninfo='host=127.0.0.1 (note standby_ip_address) port=6002 (note standby_port)'
+
+:WQ
+
+[postgres@localhost ~]$  touch standby.signal
+
+==============================================
+[postgres@localhost ~]$  cd /app01/postgres/cascade2/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.auto.conf 
+
+port = 6004 
+primary_conninfo='host=127.0.0.1 (note standby_ip_address)  port=6002 (standby_port)'
+
+:WQ
+
+[postgres@localhost ~]$  touch standby.signal
+============================================
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/standby/ start
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/cascade1/ start
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/cascade2/ start
+
+
+================CONNECT TO SERVERS
+
+[postgres@localhost ~]$  psql -p 6001
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory 
+----------------
+ /app01/postgres/primary
+(1 row)
+
+postgres=# select pg_is_in_recovery();
+ pg_is_in_recovery 
+-------------------
+ f (false) -> primary
+(1 row)
+
+
+postgres=# create table cascade1 as select * from pg_class;
+SELECT 342
+postgres=# 
+postgres=# \q
+===============================standby
+
+[postgres@localhost ~]$  psql -p 6002
+Type "help" for help.
+
+postgres=# 
+postgres=# show data_directory;
+ data_directory 
+----------------
+ /app01/postgres/standby
+(1 row)
+
+
+postgres=# select pg_is_in_recovery();
+ pg_is_in_recovery 
+-------------------
+ t
+(1 row)
+
+
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+(1 row)
+
+postgres=# \q
+
+================================CASCADE ONE
+
+
+[postgres@localhost ~]$  psql -p 6003
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory  
+-----------------
+ /app01/postgres/cascade1
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+(1 row)
+
+postgres=# \q
+
+================================CASCADE TWO
+
+[postgres@localhost ~]$  psql -p 6004
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory  
+-----------------
+ /app01/postgres/cascade2
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+(1 row)
+
+
+=============FAILOVER
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/primary/ stop
+waiting for server to shut down.... done
+server stopped
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/standby/ promote
+waiting for server to promote.... done
+server promoted
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6002
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory 
+----------------
+ /app01/postgres/standby
+(1 row)
+
+postgres=# create table cascade2 as select * from pg_class;
+SELECT 345
+postgres=# 
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+ public | cascade2 | table | postgres
+(2 rows)
+
+postgres=# \q
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6003
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory  
+-----------------
+ /app01/postgres/cascade1
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+ public | cascade2 | table | postgres
+(2 rows)
+
+postgres=# \q
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6004
+Type "help" for help.
+
+postgres=# show data_directory;
+ data_directory  
+-----------------
+ /app01/postgres/cascade2
+(1 row)
+
+postgres=# \dt
+          List of relations
+ Schema |   Name   | Type  |  Owner   
+--------+----------+-------+----------
+ public | cascade1 | table | postgres
+ public | cascade2 | table | postgres
+(2 rows)
+
+postgres=# 
+
+
+
+=============================PGPOOL ==============================
+
+
+[root@localhost Postgres]# cd /root/Desktop/
+[root@localhost Postgres]# tar -zxf pgpool-II-4.1.0.tar.gz 
+[root@localhost Postgres]# 
+[root@localhost Postgres]# cd pgpool-II-4.1.0/
+[root@localhost pgpool-II-4.1.0]# ls
+
+[root@localhost pgpool-II-4.1.0]# 
+
+[root@localhost pgpool-II-4.1.0]# yum install postgresql14-devel
+
+[root@localhost pgpool-II-4.1.0]# yum install libpq* --skip-broken
+
+[root@localhost pgpool-II-4.1.0]# ./configure --prefix=/usr/pgsql-14/bin --libdir=/usr/pgsql-14/lib
+
+or 
+
+./configure --with-pgsql-libdir=/usr/lib(lib directory in pgsql installation folder) --with-pgsql-includedir=path-to-the-dir-where-libpq-fe.h-exists
+
+
+[root@localhost pgpool-II-4.1.0]# make
+
+[root@localhost pgpool-II-4.1.0]# make install
+
+[root@localhost pgpool-II-4.1.0]# su - postgres 
+
+[postgres@localhost ~]$  cd /usr/pgsql-14/bin/etc/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  ls
+[postgres@localhost ~]$  pwd
+/usr/pgsql-14/bin/etc
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  cp pgpool.conf.sample-replication pgpool.conf
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi pgpool.conf
+
+listen_addresses = '*'
+
+socket_dir = '/var/run/postgresql/'
+
+backend_hostname0 = '127.0.0.1'
+backend_port0 = 5001
+backend_data_directory0 = '/app01/postgres/primary'
+
+backend_hostname1 = '127.0.0.1'
+backend_port1 = 5002
+backend_data_directory1 = '/app01/postgres/standby'
+
+pid_file_name = '/usr/pgsql-14/pgpool.pid'
+
+health_check_user = 'postgres'
+
+
+:wq
+
+[postgres@localhost ~]$  cd /usr/pgsql-14/bin/bin
+
+[postgres@localhost ~]$  ./pgpool &
+[1] 3440
+[postgres@localhost ~]$  
+[1]+  Done                    ./pgpool
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 9999
+
+Type "help" for help.
+
+
+postgres=# show pool_nodes;
+ node_id | hostname  | port | status | lb_weight |  role  | select_cnt | load_balance_node | replication_delay | replication_state | replication_sync_state | last_status_change  
+---------+-----------+------+--------+-----------+--------+------------+-------------------+-------------------+-------------------+------------------------+---------------------
+ 0       | 127.0.0.1 | 5001 | up     | 1.000000  | master | 0          | true              | 0                 |                   |                        | 2021-12-02 21:18:38
+ 1       | 127.0.0.1 | 5002 | up     | 0.000000  | slave  | 0          | false             | 0                 |                   |                        | 2021-12-02 21:18:38
+(2 rows)
+
+
+
+=================================PGBOUNCER
+
+[postgres@localhost ~]$  psql -p 5001
+
+Type "help" for help.
+
+postgres=# select * from pg_shadow ;
+ usename  | usesysid | usecreatedb | usesuper | userepl | usebypassrls | passwd | valuntil | useconfig 
+----------+----------+-------------+----------+---------+--------------+--------+----------+-----------
+ postgres |       10 | t           | t        | t       | t            |        |          | 
+(1 row)
+
+postgres=# alter user postgres password '123456';
+ALTER ROLE
+postgres=# 
+postgres=# select * from pg_shadow ;
+ usename  | usesysid | usecreatedb | usesuper | userepl | usebypassrls |               passwd                | valuntil | useconfig 
+----------+----------+-------------+----------+---------+--------------+-------------------------------------+----------+-----------
+ postgres |       10 | t           | t        | t       | t            | SCRAM-SHA-2564096:MSO0o7gafZ8nzYbSpgoP+Q==Vnxj9tjGUH+IgeY2ivB05lXCo4uB7vAaWcItS3TUHTQ=:am1tjwuHu3d6ugQu3k39kG9guftH96YiNZDnyfQsVq4=" |          | 
+(1 row)
+
+postgres=# \q
+
+
+[root@localhost ~]# yum install pgbouncer
+
+[root@localhost ~]# vi /etc/pgbouncer/pgbouncer.ini 
+
+
+=======NOTE : ADD AFTER "forcedb"
+
+postgres=host=127.0.0.1 port=5001 user=postgres     [make sure 5001 cluster running]
+
+==========EXISTING PARAMETER
+
+auth_type = trust         [SEARCH AND CHANGE]
+
+listen_addr = 127.0.0.1    [SEARCH AND CHANGE]
+listen_port = 6432              [SEARCH AND CHANGE]
+
+
+:wq
+
+[postgres@localhost ~]$  exit
+logout
+[root@localhost ~]# 
+[root@localhost ~]# vi /etc/pgbouncer/userlist.txt
+
+"postgres" "SCRAM-SHA-2564096:MSO0o7gafZ8nzYbSpgoP+Q==Vnxj9tjGUH+IgeY2ivB05lXCo4uB7vAaWcItS3TUHTQ=:am1tjwuHu3d6ugQu3k39kG9guftH96YiNZDnyfQsVq4="
+
+:wq
+
+
+[root@localhost ~]# systemctl start pgbouncer
+[root@localhost ~]# 
+[root@localhost ~]# systemctl status pgbouncer
+● pgbouncer.service - A lightweight connection pooler for PostgreSQL
+   Loaded: loaded (/usr/lib/systemd/system/pgbouncer.service; disabled; vendor preset: disabled)
+   Active: active (running) since Thu 2021-12-02 21:25:21 IST; 4s ago
+ Main PID: 4294 (pgbouncer)
+    Tasks: 2
+
+
+[root@localhost ~]# su - postgres
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6432  (THIS PGBOUNCER PORT) -U postgres -d postgres -h 127.0.0.1
+
+Type "help" for help.
+
+postgres=# show port;
+ port 
+------
+ 5001
+(1 row)
+
+postgres=# 
+postgres=# select inet_server_addr(),inet_server_port();
+ inet_server_addr | inet_server_port 
+------------------+------------------
+ 127.0.0.1        |             5001
+(1 row)
+
+
+=========================BENCHMARKING / LOAD TESTING 
+
+[postgres@localhost ~]$  pgbench -p 5001 -d postgres -U postgres -i -s 20
+
+[postgres@localhost ~]$  pgbench -p 6432 -d postgres -U postgres -h 127.0.0.1 -c 5 -T 60
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+==============================MAJOR VERSION UPGRADE
+
+[root@localhost]# chown postgres:postgres /usr/pgsql-16/ -R
+
+[root@localhost]# chown postgres:postgres /usr/pgsql-17/ -R
+[root@localhost]# 
+[root@localhost]# 
+[root@localhost]# su - postgres
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  cd /usr/pgsql-16/bin/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  ./initdb -D /app01/postgres/data16
+
+
+[postgres@localhost ~]$  cd /usr/pgsql-17/bin/
+
+[postgres@localhost ~]$  ./initdb -D /app01/postgres/data17
+
+[postgres@localhost ~]$  cd /usr/pgsql-16/bin/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  ./pg_ctl -D /app01/postgres/data16/ start
+
+[postgres@localhost ~]$  ./psql -p 5432
+
+
+postgres=# show data_directory;
+    data_directory    
+----------------------
+ /app01/postgres/data16
+(1 row)
+
+postgres=# 
+postgres=# create table tbl12 as select * from pg_class;
+SELECT 395
+postgres=# 
+postgres=# create database db12;
+CREATE DATABASE
+postgres=# 
+postgres=# create user user12;
+CREATE ROLE
+postgres=# 
+postgres=# \q
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  ./pg_ctl -D /app01/postgres/data16/ stop
+
+
+[postgres@localhost ~]$  /usr/pgsql-17/bin/pg_upgrade --version
+pg_upgrade (PostgreSQL) 17
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  /usr/pgsql-17/bin/pg_upgrade -d /app01/postgres/data16/ -D /app01/postgres/data17/ -b /usr/pgsql-16/bin/ -B /usr/pgsql-17/bin/
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  /usr/pgsql-17/bin/pg_ctl -D /app01/postgres/data17/ start
+
+
+[postgres@localhost ~]$  /usr/pgsql-17/bin/psql -p 5432
+
+Type "help" for help.
+
+postgres=# show data_directory;
+    data_directory    
+----------------------
+ /app01/postgres/data17
+(1 row)
+
+postgres=# \dt
+         List of relations
+ Schema | Name  | Type  |  Owner   
+--------+-------+-------+----------
+ public | tbl12 | table | postgres
+(1 row)
+
+postgres=# \l
+                                  List of databases
+   Name    |  Owner   | Encoding |   Collate   |    Ctype    |   Access privileges   
+-----------+----------+----------+-------------+-------------+-----------------------
+ db12      | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8 | 
+ postgres  | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8 | 
+ template0 | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8 | =c/postgres          +
+           |          |          |             |             | postgres=CTc/postgres
+ template1 | postgres | UTF8     | en_US.UTF-8 | en_US.UTF-8 | postgres=CTc/postgres+
+           |          |          |             |             | =c/postgres
+(4 rows)
+
+postgres=# \du
+                                   List of roles
+ Role name |                         Attributes                         | Member of 
+-----------+------------------------------------------------------------+-----------
+ postgres  | Superuser, Create role, Create DB, Replication, Bypass RLS | {}
+ user12    |                                                            | {}
+
+========================V17 INCREMENTAL BACKUP
+
+[postgres@localhost ~]$ initdb -D data/
+
+[postgres@localhost ~]$ cd data 
+
+[postgres@localhost data]$
+[postgres@localhost data]$ vi postgresql.auto.conf
+
+port=6001
+summarize_wal = on
+
+note : This is a new process that was added, which helps incremental backups in determining which parts of the data directory have changed as compared to the last time a backup ran.
+
+note : WAL summarization allows the server to detect which blocks have changed since the last full/base backup. 
+
+:wq
+
+[postgres@localhost ~]$ pg_ctl -D data/ start
+
+[postgres@localhost ~]$ ps -ef | grep postgres
+root        3769    3289  0 09:04 pts/0    00:00:00 su - postgres
+postgres    3770    3769  0 09:04 pts/0    00:00:00 -bash
+postgres    4293       1  0 09:31 ?        00:00:00 /usr/pgsql-17/bin/postgres -D data
+postgres    4294    4293  0 09:31 ?        00:00:00 postgres: logger
+postgres    4295    4293  0 09:31 ?        00:00:00 postgres: checkpointer
+postgres    4296    4293  0 09:31 ?        00:00:00 postgres: background writer
+postgres    4298    4293  0 09:31 ?        00:00:00 postgres: walwriter
+postgres    4299    4293  0 09:31 ?        00:00:00 postgres: walsummarizer
+postgres    4300    4293  0 09:31 ?        00:00:00 postgres: autovacuum launcher
+postgres    4301    4293  0 09:31 ?        00:00:00 postgres: logical replication launcher
+postgres    4302    3770  0 09:31 pts/0    00:00:00 ps -ef
+postgres    4303    3770  0 09:31 pts/0    00:00:00 grep --color=auto postgres
+
+
+[postgres@localhost ~]$ psql -p 6001
+psql (17.0)
+Type "help" for help.
+
+postgres=# show data_directory;
+   data_directory
+---------------------
+ /app01/postgres/data
+(1 row)
+
+postgres=# create table tbl1 as select * from pg_Class,pg_Description limit 1000000;
+SELECT 1000000
+postgres=#
+postgres=# create table tbl2 as select * from pg_Class,pg_Description limit 1000000;
+SELECT 1000000
+postgres=#
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_basebackup -p 6001 -D /app01/postgres/Feb2025 -c fast -P
+
+=======INCREMENTAL BACKUP 
+
+[postgres@localhost ~]$ psql -p 6001
+psql (17.0)
+Type "help" for help.
+
+postgres=# create table incr1 as select * from pg_Class,pg_Description limit 1000000;
+SELECT 1000000
+postgres=#
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_basebackup -p 6001 -D Feb2025_First_Increment_Bkp -i Feb2025/backup_manifest -c fast -P
+
+==========SECOND INCREMENTAL BACKUP 
+
+[postgres@localhost ~]$ psql -p 6001
+psql (17.0)
+Type "help" for help.
+
+postgres=#
+postgres=# create table incr2 as select * from pg_Class,pg_Description limit 1000000;
+SELECT 1000000
+postgres=#
+postgres=# create table incr3 as select * from pg_Class,pg_Description limit 1000000;
+SELECT 1000000
+postgres=# \q
+[postgres@localhost ~]$
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_basebackup -p 6001 -D Feb2025_Second_Increment_Bkp -i Feb2025_First_Increment_Bkp/backup_manifest -c fast -P
+
+
+[postgres@localhost ~]$ ls -ltr
+total 20
+drwx------. 20 postgres postgres 4096 Sep 28 09:31 data
+drwx------. 20 postgres postgres 4096 Sep 28 09:33 Feb2025
+drwx------. 20 postgres postgres 4096 Sep 28 09:37 Feb2025_First_Increment_Bkp
+drwx------. 20 postgres postgres 4096 Sep 28 09:38 Feb2025_Second_Increment_Bkp
+
+[postgres@localhost ~]$ du -sh *
+520M    Feb2025
+263M    Feb2025_First_Increment_Bkp
+502M    Feb2025_Second_Increment_Bkp
+2.1G    data
+
+[postgres@localhost ~]$
+[postgres@localhost ~]$ du -sh data/
+2.1G    data/
+
+
+
+===============RESTORE THE BACKUP (FULL RESTORE ALL BACKUP INCLUDING ALL INCREMENTAL)
+
+[postgres@localhost ~]$
+[postgres@localhost ~]$ pg_combinebackup -o /app01/postgres/restore_full_backup /app01/postgres/Feb2025*
+
+[postgres@localhost restore_full_backup]$ vi postgresql.auto.conf 
+
+port = 6002
+
+:wq
+
+
+[postgres@localhost restore_full_backup]$ pg_ctl -D ../restore_full_backup/ start
+
+[postgres@localhost ~]$ psql -p 6002
+
+\dt
+
+=================RESTORE FULL AND FIRST INCREMENTAL BACKUP ONLY
+
+[postgres@localhost ~]$ pg_combinebackup -o /app01/postgres/restore_full_incr_backup /app01/postgres/Feb2025 /app01/postgres/Feb2025_First_Increment_Bkp/
+
+
+[postgres@localhost restore_full_backup]$ vi postgresql.auto.conf 
+
+port = 6003
+
+:wq
+
+
+[postgres@localhost ~]$ pg_ctl -D /app01/postgres/restore_full_backup start 
+
+[postgres@localhost ~]$ psql -p 6003
+
+\dt
+
+
+
+
+
+
+
+
+
+================================================
+=====================LOGICAL STANDBY
+
+[postgres@localhost ~]$  cd /app01/postgres
+
+
+[postgres@localhost ~]$  mkdir data16
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  mkdir data17
+
+[postgres@localhost ~]$  /usr/pgsql-16/bin/initdb -D /app01/postgres/data16/
+
+[postgres@localhost ~]$  cd data16/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.conf 
+
+listen_addresses = '*' 
+port = 5111
+wal_level = logical
+
+:wq
+
+
+[postgres@localhost ~]$  /usr/pgsql-16/bin/pg_ctl -D /app01/postgres/data16/ start
+
+
+===========================POSTGRESQL V17
+
+[postgres@localhost ~]$  pwd
+/app01/postgres
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  /usr/pgsql-17/bin/initdb -D data17/
+
+[postgres@localhost ~]$  cd data17/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.conf 
+
+
+listen_addresses = '*'   
+port = 5112 
+wal_level = logical  
+
+:wq
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/data17/ start
+
+
+
+
+=====================================
+
+
+[postgres@localhost ~]$  /usr/pgsql-16/bin/psql -p 5111
+
+
+postgres=# show wal_level ;
+ wal_level 
+-----------
+ logical
+(1 row)
+
+postgres=# create table sample(id int,name varchar(10));
+CREATE TABLE
+postgres=# 
+postgres=# create table sales(id int,name varchar(10));
+CREATE TABLE
+postgres=# 
+postgres=# create publication mypub for all tables;
+CREATE PUBLICATION
+
+postgres=# \q
+====================================
+
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  /usr/pgsql-17/bin/psql -p 5222
+
+postgres=# show wal_level ;
+ wal_level 
+-----------
+ logical
+(1 row)
+
+postgres=# create table sample(id int,name varchar(10));
+CREATE TABLE
+postgres=# 
+postgres=# create table sales(id int,name varchar(10));
+CREATE TABLE
+
+postgres=# create subscription mysub connection 'user=postgres host=127.0.0.1 port=5111 dbname=postgres' publication mypub;
+NOTICE:  created replication slot "mysub" on publisher
+CREATE SUBSCRIPTION
+
+===================================
+[postgres@localhost ~]$  /usr/pgsql-16/bin/psql -p 5111
+
+postgres=# insert into sales values(1001,'postgres');
+INSERT 0 1
+postgres=# 
+postgres=# 
+postgres=# alter table sample add dept varchar(10);
+ALTER TABLE
+postgres=# 
+postgres=# \q
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  /usr/pgsql-17/bin/psql -p 5222
+
+
+postgres=# 
+postgres=# select * from sales ;
+  id  |   name   
+------+----------
+ 1001 | postgres
+(1 row)
+
+postgres=# alter table sample add dept varchar(10);
+ALTER TABLE
+postgres=# 
+postgres=# alter subscription mysub refresh publication ;
+ALTER SUBSCRIPTION
+postgres=# 
+
+================================================================================================
+==============REPLICATION WITH SLOTS
+
+[postgres@localhost ~]$  pwd
+/app01/postgres
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  mkdir nodeA
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  initdb -D nodeA/
+
+[postgres@localhost ~]$  cd nodeA/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.conf 
+listen_addresses = '*'
+port = 6005 
+:wq
+
+[postgres@localhost ~]$  pg_ctl -D ../nodeA/ start
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6005
+
+Type "help" for help.
+
+postgres=# 
+postgres=# select pg_create_physical_replication_slot('postgres',true);
+ pg_create_physical_replication_slot 
+-------------------------------------
+ (postgres,0/16B16C8)
+(1 row)
+
+postgres=# \q
+
+========================TAKE ONLINE BACKUP
+
+[postgres@localhost ~]$  pg_basebackup -S postgres -D /app01/postgres/nodeB/ -R -v -p 6005
+
+[postgres@localhost ~]$  cd /app01/postgres/nodeB/
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  vi postgresql.conf 
+port = 6006  
+:wq
+
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/nodeB/ start
+
+============================================================
+[postgres@localhost ~]$  psql -p 6005
+
+Type "help" for help.
+
+postgres=# create table slots as select * from pg_Class,pg_description;
+SELECT 1565334
+postgres=# \q
+
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  cd /app01/postgres/nodeA/pg_wal/
+[postgres@localhost ~]$  ls
+============================================================
+
+[postgres@localhost ~]$  psql -p 6006
+
+Type "help" for help.
+
+postgres=# select count(*) from slots;
+  count  
+---------
+ 1565334
+(1 row)
+
+postgres=# \q
+
+========================================================================
+
+
+[postgres@localhost ~]$  pg_ctl -D /app01/postgres/nodeB/ stop
+waiting for server to shut down.... done
+server stopped
+[postgres@localhost ~]$  
+========================================================================
+[postgres@localhost ~]$  
+[postgres@localhost ~]$  psql -p 6005
+
+Type "help" for help.
+
+postgres=# create table slots2 as select * from pg_Class,pg_description LIMIT 100000;
+SELECT 1579065
+postgres=# create table slots3 as select * from pg_Class,pg_description  LIMIT 100000;
+SELECT 1592796
+postgres=# \q
+========================================================================
+[postgres@localhost ~]$  cd /app01/postgres/nodeA/pg_wal/
+[postgres@localhost ~]$  ls
+========================================================================
+bash-4.2$ pg_ctl -D /app01/postgres/nodeB/ start
+[postgres@localhost ~]$  psql -p 6006
+
+Type "help" for help.
+postgres=# \dt
+         List of relations
+ Schema |  Name  | Type  |  Owner   
+--------+--------+-------+----------
+ public | slots  | table | postgres
+ public | slots2 | table | postgres
+ public | slots3 | table | postgres
+(3 rows)
+
+========================================================
+
+
+========PERFORMANCE TUNING AND ROUTINE MAINTENANCE ACTIVITY
+
+	[postgres@localhost ~]$  psql -p 5432
+	
+	Type "help" for help.
+
+	postgres=# show autovacuum;
+	 autovacuum 
+	------------
+	 on
+	(1 row)
+
+	postgres=# alter system set autovacuum to off;
+	ALTER SYSTEM
+	postgres=# 
+	postgres=# select pg_reload_conf();
+	 pg_reload_conf 
+	----------------
+	 t
+	(1 row)
+
+	postgres=# 
+	postgres=# show autovacuum;
+	 autovacuum 
+	------------
+	 off
+	(1 row)
+
+	postgres=# create table testanalyze(id int);
+	CREATE TABLE
+	postgres=# 
+	postgres=# insert into testanalyze values(generate_series(1,100000));
+	INSERT 0 100000
+	postgres=# 
+	postgres=# select relpages as blocks,reltuples as rows from pg_class where relname='testanalyze';
+	 relpages | reltuples 
+	----------+-----------
+			0 |         0
+	(1 row)
+
+	postgres=# explain select * from testanalyze ;
+								QUERY PLAN                             
+	-------------------------------------------------------------------
+	 Seq Scan on testanalyze  (cost=0.00..1572.65 rows=112965 width=4 bytes)
+	(1 row)
+
+
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 443 of 443 pages, containing 100000 live rows and 0 dead rows; 30000 rows in sample, 100000 estimated total rows
+	ANALYZE
+
+
+	postgres=# select relpages,reltuples from pg_class where relname='testanalyze';
+	 relpages | reltuples 
+	----------+-----------
+		  443 |    100000
+	(1 row)
+
+	postgres=# explain select * from testanalyze ;
+								QUERY PLAN                             
+	-------------------------------------------------------------------
+	 Seq Scan (full table scan) on testanalyze  (cost=0.00 (startup cost)..1443.00 (total cost) rows=100000 width=4 (width of record in bytes)
+	(1 row)
+	=============================
+
+	postgres=# delete from testanalyze where id between 1 and 5000;
+	DELETE 5000
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 443 of 443 pages, containing 95000 live rows and 5000 dead rows; 30000 rows in sample, 95000 estimated total rows
+	ANALYZE
+	postgres=# 
+	postgres=# vacuum testanalyze ;
+	VACUUM
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 443 of 443 pages, containing 95000 live rows and 0 dead rows; 30000 rows in sample, 95000 estimated total rows
+	ANALYZE
+	postgres=# truncate testanalyze ;
+	TRUNCATE TABLE
+	postgres=# 
+	postgres=# insert into testanalyze values(generate_series(1,10));
+	INSERT 0 10
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid -> (pageno, rowid) | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  |  2
+	 (0,3)  |  3
+	 (0,4)  |  4
+	 (0,5)  |  5
+	 (0,6)  |  6
+	 (0,7)  |  7
+	 (0,8)  |  8
+	 (0,9)  |  9
+	 (0,10) | 10
+	(10 rows)
+
+	postgres=# delete from testanalyze where id in(2,4,6,8);
+	DELETE 4
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 1 of 1 pages, containing 6 live rows and 4 dead rows; 6 rows in sample, 6 estimated total rows
+	ANALYZE
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,3)  |  3
+	 (0,5)  |  5
+	 (0,7)  |  7
+	 (0,9)  |  9
+	 (0,10) | 10
+	(6 rows)
+
+	postgres=# insert into testanalyze values(11),(12),(13),(14);
+	INSERT 0 4
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,3)  |  3
+	 (0,5)  |  5
+	 (0,7)  |  7
+	 (0,9)  |  9
+	 (0,10) | 10
+	 (0,11) | 11
+	 (0,12) | 12
+	 (0,13) | 13
+	 (0,14) | 14
+	(10 rows)
+
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 1 of 1 pages, containing 10 live rows and 4 dead rows; 10 rows in sample, 10 estimated total rows
+	ANALYZE
+	postgres=# vacuum testanalyze ;
+	VACUUM
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 1 of 1 pages, containing 10 live rows and 0 dead rows; 10 rows in sample, 10 estimated total rows
+	ANALYZE
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,3)  |  3
+	 (0,5)  |  5
+	 (0,7)  |  7
+	 (0,9)  |  9
+	 (0,10) | 10
+	 (0,11) | 11
+	 (0,12) | 12
+	 (0,13) | 13
+	 (0,14) | 14
+	(10 rows)
+
+	postgres=# insert into testanalyze values(15),(16),(17),(18);
+	INSERT 0 4
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  | 15
+	 (0,3)  |  3
+	 (0,4)  | 16
+	 (0,5)  |  5
+	 (0,6)  | 17
+	 (0,7)  |  7
+	 (0,8)  | 18
+	 (0,9)  |  9
+	 (0,10) | 10
+	 (0,11) | 11
+	 (0,12) | 12
+	 (0,13) | 13
+	 (0,14) | 14
+	(14 rows)
+
+	================================VACUUM FULL 
+
+	postgres=# truncate testanalyze ;
+	TRUNCATE TABLE
+	postgres=# 
+
+
+	postgres=# insert into testanalyze values(generate_series(1,1000000));
+	INSERT 0 1000000
+	postgres=# 
+	postgres=# \dt+
+						   List of relations
+	 Schema |    Name     | Type  |  Owner   | Size  | Description 
+	--------+-------------+-------+----------+-------+-------------
+	 public | testanalyze | table | postgres | 35 MB | 
+	(1 row)
+
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 4425 of 4425 pages, containing 1000000 live rows and 0 dead rows; 30000 rows in sample, 1000000 estimated total rows
+	ANALYZE
+	postgres=# 
+	postgres=# update testanalyze set id=1; [DELETE + INSERT]
+	UPDATE 1000000
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 8850 of 8850 pages, containing 1000000 live rows and 1000000 dead rows; 30000 rows in sample, 1000000 estimated total rows
+	ANALYZE
+
+
+	postgres=# \dt+
+						   List of relations
+	 Schema |    Name     | Type  |  Owner   | Size  | Description 
+	--------+-------------+-------+----------+-------+-------------
+	 public | testanalyze | table | postgres | 69 MB | 
+	(1 row)
+
+	postgres=# vacuum testanalyze ;
+	VACUUM
+	postgres=# 
+	postgres=# \dt+
+						   List of relations
+	 Schema |    Name     | Type  |  Owner   | Size  | Description 
+	--------+-------------+-------+----------+-------+-------------
+	 public | testanalyze | table | postgres | 69 MB | 
+	(1 row)
+
+	postgres=# 
+
+
+	postgres=# vacuum FULL testanalyze ;
+	VACUUM
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 4425 of 4425 pages, containing 1000000 live rows and 0 dead rows; 30000 rows in sample, 1000000 estimated total rows
+	ANALYZE
+	postgres=# 
+	postgres=# \dt+
+						   List of relations
+	 Schema |    Name     | Type  |  Owner   | Size  | Description 
+	--------+-------------+-------+----------+-------+-------------
+	 public | testanalyze | table | postgres | 35 MB | 
+	(1 row)
+
+
+	==============CLUSTER 
+
+	postgres=# truncate testanalyze ;
+	TRUNCATE TABLE
+	postgres=# 
+	postgres=# insert into testanalyze values(generate_series(1,10));
+	INSERT 0 10
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  |  2
+	 (0,3)  |  3
+	 (0,4)  |  4
+	 (0,5)  |  5
+	 (0,6)  |  6
+	 (0,7)  |  7
+	 (0,8)  |  8
+	 (0,9)  |  9
+	 (0,10) | 10
+	(10 rows)
+
+	postgres=# delete from testanalyze where id in(2,4,6,8);
+	DELETE 4
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,3)  |  3
+	 (0,5)  |  5
+	 (0,7)  |  7
+	 (0,9)  |  9
+	 (0,10) | 10
+	(6 rows)
+
+	postgres=# analyze testanalyze ;
+	ANALYZE
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 1 of 1 pages, containing 6 live rows and 4 dead rows; 6 rows in sample, 6 estimated total rows
+	ANALYZE
+	postgres=# vacuum full testanalyze ;
+	VACUUM
+	postgres=# 
+	postgres=# analyze verbose testanalyze ;
+	INFO:  analyzing "public.testanalyze"
+	INFO:  "testanalyze": scanned 1 of 1 pages, containing 6 live rows and 0 dead rows; 6 rows in sample, 6 estimated total rows
+	ANALYZE
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	 ctid  | id 
+	-------+----
+	 (0,1) |  1
+	 (0,2) |  3
+	 (0,3) |  5
+	 (0,4) |  7
+	 (0,5) |  9
+	 (0,6) | 10
+	(6 rows)
+
+	postgres=# insert into testanalyze values(11),(12),(13),(14);
+	INSERT 0 4
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  |  3
+	 (0,3)  |  5
+	 (0,4)  |  7
+	 (0,5)  |  9
+	 (0,6)  | 10
+	 (0,7)  | 11
+	 (0,8)  | 12
+	 (0,9)  | 13
+	 (0,10) | 14
+	(10 rows)
+
+	postgres=# insert into testanalyze values(2),(4),(6),(8);
+	INSERT 0 4
+	postgres=# 
+	postgres=# select ctid,* from testanalyze ;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  |  3
+	 (0,3)  |  5
+	 (0,4)  |  7
+	 (0,5)  |  9
+	 (0,6)  | 10
+	 (0,7)  | 11
+	 (0,8)  | 12
+	 (0,9)  | 13
+	 (0,10) | 14
+	 (0,11) |  2
+	 (0,12) |  4
+	 (0,13) |  6
+	 (0,14) |  8
+	(14 rows)
+
+	postgres=# select ctid,* from testanalyze order by id; 
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,11) |  2
+	 (0,2)  |  3
+	 (0,12) |  4
+	 (0,3)  |  5
+	 (0,13) |  6
+	 (0,4)  |  7
+	 (0,14) |  8
+	 (0,5)  |  9
+	 (0,6)  | 10
+	 (0,7)  | 11
+	 (0,8)  | 12
+	 (0,9)  | 13
+	 (0,10) | 14
+	(14 rows)
+
+	postgres=# create index idx_ta on testanalyze (id);
+	CREATE INDEX
+	postgres=# 
+	postgres=# cluster testanalyze using idx_ta ;
+	CLUSTER
+	postgres=# 
+	postgres=# select ctid,* from testanalyze;
+	  ctid  | id 
+	--------+----
+	 (0,1)  |  1
+	 (0,2)  |  2
+	 (0,3)  |  3
+	 (0,4)  |  4
+	 (0,5)  |  5
+	 (0,6)  |  6
+	 (0,7)  |  7
+	 (0,8)  |  8
+	 (0,9)  |  9
+	 (0,10) | 10
+	 (0,11) | 11
+	 (0,12) | 12
+	 (0,13) | 13
+	 (0,14) | 14
+	(14 rows)
+
+	postgres=# \d testanalyze 
+				Table "public.testanalyze"
+	 Column |  Type   | Collation | Nullable | Default 
+	--------+---------+-----------+----------+---------
+	 id     | integer |           |          | 
+	Indexes:
+		"idx_ta" btree (id) CLUSTER
+
+	postgres=# 
+
+
+
+
+
+
+====================================SCAN TYPES 
+SEQ_SCAN --> Full Table Scan 
+INDEX_SCAN -> Scan all the columns but in where condition use index column only 
+INDEX_ONLY SCAN --> Scan only indexed column
+TID --> Using the ROWID
+
+================================
+
+postgres=# create table sales2021(id int,name varchar(10));
+CREATE TABLE
+postgres=# 
+postgres=# insert into sales2021 values(generate_Series(1,100000),'postgres');
+INSERT 0 100000
+postgres=# 
+postgres=# analyze sales2021 ;
+ANALYZE
+postgres=# 
+postgres=# explain select * from sales2021 where id=5000;
+                         QUERY PLAN                          
+-------------------------------------------------------------
+ Seq Scan on sales2021  (cost=0.00..1791.00 rows=1 width=13)
+   Filter: (id = 5000)
+(2 rows)
+
+postgres=# create index idx_sales on sales2021 (id);
+CREATE INDEX
+postgres=# 
+postgres=# \d sales2021 
+                    Table "public.sales2021"
+ Column |         Type          | Collation | Nullable | Default 
+--------+-----------------------+-----------+----------+---------
+ id     | integer               |           |          | 
+ name   | character varying(10) |           |          | 
+Indexes:
+    "idx_sales" btree (id)
+
+postgres=# explain select * from sales2021 where id=5000;
+                                 QUERY PLAN                                 
+----------------------------------------------------------------------------
+ Index Scan using idx_sales on sales2021  (cost=0.29..8.31 rows=1 width=13)
+   Index Cond: (id = 5000)
+(2 rows)
+
+postgres=# 
+
+postgres=# explain select id from sales2021 where id=5000;
+                                   QUERY PLAN                                   
+--------------------------------------------------------------------------------
+ Index Only Scan using idx_sales on sales2021  (cost=0.29..8.31 rows=1 width=4)
+   Index Cond: (id = 5000)
+(2 rows)
+
+postgres=# select ctid from sales2021 where id=5000;
+  ctid  
+--------
+ (27,5)
+(1 row)
+
+postgres=# explain select * from sales2021 where ctid='ctid(27,5)';
+                        QUERY PLAN                        
+----------------------------------------------------------
+ Tid Scan on sales2021  (cost=0.00..4.01 rows=1 width=13)
+   TID Cond: (ctid = '(27,5)'::tid)
+(2 rows)
+
+
+
+
+
+
+
+
+
+============================PARAMETER TUNING
+
+work_mem --------------------> sorting / filtering 
+
+maintenance_work_mem  -----------> vacuum / vacuum full/ analyze / create index / alter table 
+
+effective_cache_size -----------------> index scan 
+
+cpu_tuple_cost -> query cost tuple 
+
+seq_page_cost -> query cost page 
+
+
+==================
+
+postgres=# truncate testanalyze ;
+TRUNCATE TABLE
+postgres=# 
+postgres=# insert into testanalyze values(generate_series(1,1000000));
+INSERT 0 1000000
+postgres=# 
+postgres=# drop index idx_ta ;
+DROP INDEX
+postgres=# 
+postgres=# analyze testanalyze ;
+ANALYZE
+postgres=# 
+postgres=# set work_mem to '64kB';
+SET
+postgres=# 
+postgres=# explain analyze select * from testanalyze order by id limit 1000;
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=32437.09..32553.77 rows=1000 width=4) (actual time=1181.072..1181.661 rows=1000 loops=1)
+   ->  Gather Merge  (cost=32437.09..129666.18 rows=833334 width=4) (actual time=1181.070..1181.577 rows=1000 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Sort  (cost=31437.07..32478.74 rows=416667 width=4) (actual time=1066.501..1066.804 rows=1000 loops=3)
+               Sort Key: id
+               Sort Method: external merge  Disk: 5328kB
+               Worker 0:  Sort Method: external merge  Disk: 3984kB
+               Worker 1:  Sort Method: external merge  Disk: 4488kB
+               ->  Parallel Seq Scan on testanalyze  (cost=0.00..8591.67 rows=416667 width=4) (actual time=0.024..133.985 rows=333333 loops=3)
+ Planning Time: 0.359 ms
+ Execution Time: 1182.937 ms
+(12 rows)
+
+postgres=# set work_mem to '10MB';
+SET
+postgres=# 
+postgres=# explain analyze select * from testanalyze order by id limit 1000;
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=32437.09..32553.77 rows=1000 width=4) (actual time=401.473..401.868 rows=1000 loops=1)
+   ->  Gather Merge  (cost=32437.09..129666.18 rows=833334 width=4) (actual time=401.472..401.783 rows=1000 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Sort  (cost=31437.07..32478.74 rows=416667 width=4) (actual time=368.233..368.303 rows=1000 loops=3)
+               Sort Key: id
+               Sort Method: top-N heapsort  Memory: 95kB
+               Worker 0:  Sort Method: top-N heapsort  Memory: 95kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 95kB
+               ->  Parallel Seq Scan on testanalyze  (cost=0.00..8591.67 rows=416667 width=4) (actual time=0.022..237.740 rows=333333 loops=3)
+ Planning Time: 0.075 ms
+ Execution Time: 401.939 ms
+(12 rows)
+
+
+postgres=# explain select * from testanalyze ;
+                             QUERY PLAN                              
+---------------------------------------------------------------------
+ Seq Scan on testanalyze  (cost=0.00..14425.00 rows=1000000 width=4)
+(1 row)
+
+postgres=# show cpu_tuple_cost ;
+ cpu_tuple_cost 
+----------------
+ 0.01
+(1 row)
+
+postgres=# show seq_page_cost ;
+ seq_page_cost 
+---------------
+ 1
+(1 row)
+
+postgres=# select relpages,reltuples from pg_class where relname='testanalyze';
+ relpages | reltuples 
+----------+-----------
+     4425 |     1e+06
+(1 row)
+
+postgres=# select relpages,reltuples::int from pg_class where relname='testanalyze';
+ relpages | reltuples 
+----------+-----------
+     4425 |   1000000
+(1 row)
+
+postgres=# select 0.01*1000000+1*4425;
+ ?column? 
+----------
+ 14425.00
+(1 row)
+
+postgres=# explain select * from testanalyze ;
+                             QUERY PLAN                              
+---------------------------------------------------------------------
+ Seq Scan on testanalyze  (cost=0.00..14425.00 rows=1000000 width=4)
+(1 row)
+
+postgres=# create index idx_testanalyze on testanalyze (id);
+CREATE INDEX
+postgres=# 
+postgres=# truncate testanalyze ;
+TRUNCATE TABLE
+postgres=# 
+postgres=# insert into testanalyze select * from generate_series(1,5000000) order by random();
+INSERT 0 5000000
+postgres=# 
+postgres=# analyze testanalyze ;
+ANALYZE
+postgres=# 
+postgres=# set effective_cache_size to '1MB';
+SET
+postgres=# 
+postgres=# explain select * from testanalyze order by id limit 1000;
+                                                QUERY PLAN                                                 
+-----------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..4017.08 rows=1000 width=4)
+   ->  Index Only Scan using idx_testanalyze on testanalyze  (cost=0.43..20083250.79 rows=5000000 width=4)
+(2 rows)
+
+postgres=# set effective_cache_size to '500MB';
+SET
+postgres=# 
+postgres=# explain select * from testanalyze order by id limit 1000;
+                                               QUERY PLAN                                                
+---------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..47.62 rows=1000 width=4)
+   ->  Index Only Scan using idx_testanalyze on testanalyze  (cost=0.43..235960.32 rows=5000000 width=4)
+(2 rows)
+
+postgres=# 
+
+
+=========================================TABLE PARTITION
+
+CREATE TABLE prange1(c1 NUMERIC, c2 VARCHAR(10)) PARTITION BY RANGE (c1) ;
+
+CREATE TABLE prange1_a1 PARTITION OF prange1 FOR VALUES FROM (1) TO (1000);
+
+CREATE TABLE prange1_a2 PARTITION OF prange1 FOR VALUES FROM (1001) TO (2000); 
+
+create index prange1_idx on prange1 (c1);
+
+
+
+
+
+
+https://phoenixnap.com/kb/sql-server-linux
+
+==============================
+sudo curl -o /etc/yum.repos.d/mssql-server.repo https://packages.microsoft.com/config/rhel/7/mssql-server-2019.repo
+
+sudo yum install -y mssql-server
+
+sudo /opt/mssql/bin/mssql-conf setup
+
+systemctl status mssql-server
+
+sudo curl -o /etc/yum.repos.d/msprod.repo https://packages.microsoft.com/config/rhel/7/prod.repo
+
+sudo yum install -y mssql-tools unixODBC-devel
+
+echo 'export PATH="$PATH:/opt/mssql-tools/bin"' >> ~/.bash_profile
+echo 'export PATH="$PATH:/opt/mssql-tools/bin"' >> ~/.bashrc
+source ~/.bashrc
+
+======CONNECT TO SQL SERVER AND CREATE TABLES
+
+
+[root@localhost ~]# sqlcmd -S localhost -U SA
+Password: postgres@123
+
+2> create database edbstore;
+3> go
+1> 
+2> use edbstore;
+3> go
+Changed database context to 'edbstore'.
+1> 
+2> create table sales_2024(id int);
+3> go
+1> 
+2> insert into sales_2024 values(1001);
+3> go
+
+(1 rows affected)
+1> 
+2> select * from sales_2024;
+3> go
+id         
+-----------
+       1001
+
+(1 rows affected)
+1> 
+
+
+
+==========install edb
+
+
+curl -1sSLf 'https://downloads.enterprisedb.com/NmaDk0Q6wFp2Ea2ae8WCM95SXZKVSdSD/enterprise/setup.rpm.sh' | sudo -E bash
+
+[root@localhost ~]# yum install -y edb-jdbc
+
+[root@localhost ~]# yum install edb-migrationtoolkit
+
+[root@localhost ~]# yum install edb-as17-server -y
+
+[root@localhost ~]# su - enterprisedb
+
+Create new instance 
+
+pg_hba.conf ---> trust all
+
+===========
+[root@localhost ~]# cp /usr/edb/jdbc/*.jar /usr/edb/migrationtoolkit/lib/
+
+
+================install drivers
+
+https://drive.google.com/file/d/1DTqTb8L799Lt2znIY2fmSMu0Da3aRU59/view?usp=drive_link
+
+https://drive.google.com/file/d/1uh03aa6_6EsyGQh8fzKfEyrJbitPVxBP/view?usp=drive_link
+
+[root@localhost ~]# yum install -y edb-jdbc
+
+
+[root@localhost ~]# cd /usr/edb/jdbc/
+[root@localhost jdbc]# 
+[root@localhost jdbc]# ls
+edb-jdbc18.jar  edb-jdbc-42.5.4.2.jar  edb-jdbc.jar  edb-jdbc_license.txt  samples
+[root@localhost jdbc]# 
+[root@localhost jdbc]# cp edb* /usr/lib/jvm/java-1.8.0-openjdk-1.8.0.181-7.b13.el7.x86_64/jre/lib/ext/
+[root@localhost jdbc]# 
+[root@localhost jdbc]# cp /root/Desktop/mssqldrivers/* /usr/lib/jvm/java-1.8.0-openjdk-1.8.0.181-7.b13.el7.x86_64/jre/lib/ext/
+[root@localhost jdbc]# 
+[root@localhost jdbc]# cd /usr/lib/jvm/java-1.8.0-openjdk-1.8.0.181-7.b13.el7.x86_64/jre/lib/ext/
+[root@localhost ext]# 
+[root@localhost ext]# ls
+cldrdata.jar    edb-jdbc-42.5.4.2.jar  jaccess.jar          meta-index                sunec.jar            zipfs.jar
+dnsns.jar       edb-jdbc.jar           jtds-1.3.1-dist.zip  nashorn.jar               sunjce_provider.jar
+edb-jdbc18.jar  edb-jdbc_license.txt   localedata.jar       sqljdbc_10.2.3.0_enu.zip  sunpkcs11.jar
+[root@localhost ext]# 
+[root@localhost ext]# unzip jtds-1.3.1-dist.zip 
+
+
+[root@localhost ext]# unzip sqljdbc_10.2.3.0_enu.zip 
+
+
+[root@localhost ext]# cd sqljdbc_10.2\\enu/
+
+
+[root@localhost sqljdbc_10.2\enu]# ls
+
+
+[root@localhost sqljdbc_10.2\enu]# cp mssql-jdbc-10.2.3.jre* ..
+
+
+[root@localhost ext]# systemctl start edb-as-14.service 
+[root@localhost ext]# 
+[root@localhost ext]# su - enterprisedb
+
+
+-bash-4.2$ /usr/edb/as14/bin/psql -p 5444 -d edb -U enterprisedb
+psql (14.11.0)
+Type "help" for help.
+
+edb=# alter user enterprisedb password '123456';
+ALTER ROLE
+
+edb=# \q
+-bash-4.2$ 
+-bash-4.2$ exit
+logout
+[root@localhost ext]# vi /usr/edb/migrationtoolkit/etc/toolkit.properties 
+
+SRC_DB_URL=jdbc:jtds:sqlserver://localhost:1433/edbstore
+SRC_DB_USER=SA
+SRC_DB_PASSWORD=postgres@123
+
+TARGET_DB_URL=jdbc:edb://localhost:5444/edb
+TARGET_DB_USER=enterprisedb
+TARGET_DB_PASSWORD=123456
+
+:wq
+
+
+/usr/edb/migrationtoolkit/bin/runMTK.sh -sourcedbtype sqlserver -targetdbtype enterprisedb -targetSchema public -allTables dbo
+
+
+
+
+
+sudo vi /etc/selinux/config
+
+SELINUX=permissive
+
+:wq
+
+setenforce 0
+
+sudo curl -o /etc/yum.repos.d/mssql-server.repo https://packages.microsoft.com/config/rhel/$(rpm -E %{rhel})/mssql-server-2022.repo
+
+sudo yum install -y mssql-server
+
+sudo yum install -y mssql-server-selinux
+
+sudo /opt/mssql/bin/mssql-conf setup
+
+sudo systemctl start mssql-server
+
+sudo systemctl status mssql-server
+
+
+curl https://packages.microsoft.com/config/rhel/9/prod.repo | sudo tee /etc/yum.repos.d/mssql-release.repo
+
+sudo yum install -y mssql-tools18 unixODBC-devel
+
+sudo yum check-update
+sudo yum update mssql-tools18
+
+echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bash_profile
+source ~/.bash_profile
+
+echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc
+source ~/.bashrc
+
+sqlcmd -S localhost -U sa -P '<password>' -N -C
+
+
+==========INSTALL EDB
+
+
+[root@localhost ~]# curl -1sSLf 'https://downloads.enterprisedb.com/NmaDk0Q6wFp2Ea2ae8WCM95SXZKVSdSD/enterprise/setup.rpm.sh' | sudo -E bash
+
+[root@localhost ~]# yum install -y edb-jdbc
+
+[root@localhost ~]# yum install edb-migrationtoolkit
+
+[root@localhost ~]# yum install edb-as17-server -y
+
+=========DRIVER DOWNLOAD AND INSTALL 
+
+https://drive.google.com/drive/folders/1JChridrxXzTVidMV69kS6kwbKaxgc8Qn?usp=sharing
+
+[root@localhost ~]# mkdir mssql-driver/jtds
+
+[root@localhost ~]# cd mssql-driver/jtds/
+
+[root@localhost ~]# mv jtds-1.3.1-dist.zip mssql-driver/jtds/
+
+[root@localhost ~]# mkdir mssql-driver/sql 
+
+[root@localhost ~]# mv sqljdbc_10.2.3.0_enu.zip mssql-driver/sql/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+====PERFORMANCE TUNING TIPS
+
+Step1 - Identify slow running queries use Set log_min_duration_statement into your config file.
+
+Step2- Periodically Analyze DB Logs and make a distinct list of queries reported to DB Logs as Slow queries.
+"Search for Duration in your logs to get all such queries."
+
+Step3 - Analyze queries and use explain plan to view cost of queries.
+Most of them would need an index only. Few of them would require rewrite of original query.
+
+Step4 - Repeat step 1 to 3 untill you are satisfied with performance.
+
+Before adding an index, always think about sql query is written the most efficiently, keep in mind that index makes read speed up but can slow insert. 
+
+Always use Explain Analyze to diagnose a query but other performance bottlenecks like hardware/storage issues are not that easy to find. You can use Postgres Enterprise Manager which will help you find different performance related issues on your server.
+
+check shared_buffer memory is enough with extension as pg_buffercache. 
+
+To audit sql queries which have to be improved, I suggest you to install some extensions as pg_stat_statements. Before adding an index, always think about sql query is written the most efficiently because keep in mind that index makes read speed up but can slow insert. 
+
+Check table pg_stats_all_tables to confirm that auto analyze and auto vacuum is ok for big tables. Sometimes, you need to increase max_worker_process if you have lots of big tables to manage. 
+
+Take care about check point segment in case of huge activities with commit, increase default value according to the traffic, because a low value makes more checkpoint and increase a lot I/O on system.
+
+Get long running queries from PostgreSQL
+
+Was looking for a method of getting queries that are running longer than 5 minutes out of a PostgreSQL. This solution needs stats_command_string enabled in the postgresql.conf, though. The query you can run:
+
+select procpid,datname,query,now() - pg_stat_activity.start as duration from pg_stat_activity where pg_stat_activity.query <> ''::text and now() - pg_stat_activity.query_start > interval '5 minutes';
+
+
+
+
+==============hardware
+
+More Spindles :-
+keep 3 disks
+one for data
+one for indexes
+one for pg_xlog
+
+Network plays imp role in datatransfer, less number switches to improve performance
+
+initdb –D /mnt1/dbdir –x=/mnt2/pg_wal for creating transaction log in separate disk
+
+use memcache to load data in memory by default memcache is not available in psql
+
+/etc/sysctl.conf change Kernal.shmmax = 2343423 to change shared memory
+
+copy is 90to95% faster then insert
+
+======================================================================================================
+
+the relation in RAC in one to many b/w database and oracle instance
+
+pg_current_xlog_location -> Primary
+pg_last_xlog_receive_location -> Secondary
+
+======================================================================================================
+db1# iostat -x 5
+
+db1# megacli64 -LDInfo -lAll -aAll 
+======================================================================================================
+dirty reads : which prevents undesiarable issues like dirty reads. In case if ur wrting some info and another cms and reads that info which is not committed that is the dirty read.
+
+Non-repeatable read - A transaction re-reads data it has previously read and finds that data has been modified by another transaction.
+
+
+
+
+
+
+
+
+
+
+
+
