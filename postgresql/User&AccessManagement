@@ -1,0 +1,32 @@
+A role can be either a database user or a group of database users.
+
+As a good security practice, create roles with specific sets of permissions based on minimum application and access requirements. 
+Assign the appropriate roles to each user. Use roles to enforce a least privilege model for accessing database objects.
+
+SELECT rolname FROM pg_roles;
+
+The roles are:
+
+azure_pg_admin
+azuresu
+administrator role
+
+CREATE ROLE App_User;
+****Give database users with this role the ability to connect to the database.****
+
+GRANT CONNECT ON DATABASE Test_db TO Test_db_user;
+GRANT ALL PRIVILEGES ON DATABASE Test_db TO Test_db_user;
+
+CREATE USER user1 PASSWORD 'Password_to_change'
+GRANT Test_db_user TO user1;
+
+Row-level security:
+CREATE TABLE accounts (manager text, company text, contact_email text);
+
+ALTER TABLE accounts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY account_managers ON accounts TO managers
+  USING (manager = current_user);
+
+  
+
